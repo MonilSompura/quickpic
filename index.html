@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <!-- `viewport-fit=cover` lets the layout extend into the display cutout area,
+         which is required for the `env(safe-area-inset-*)` values in index.css to
+         resolve to anything other than 0 inside the Capacitor WebView. Without it
+         the sticky header and the bottom toast could sit under a notch or the
+         gesture-navigation bar on the packaged Android app. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <!-- Matches `ink-950` in tailwind.config.js and the body background in
+         src/index.css, so the Android status bar blends into the app chrome. -->
+    <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="QuickPic — private live photo sharing to your partner's home screen widget."
+    />
+    <title>QuickPic - Private Live Photo Widget</title>
+  </head>
+  <body class="bg-ink-950 text-ink-100 font-sans antialiased selection:bg-brand-500 selection:text-white min-h-dvh overflow-x-hidden">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

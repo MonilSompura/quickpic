@@ -1,0 +1,1337 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test for H1": {
+      "status": "passed",
+      "failingExample": "JS (fast-check counterexample [T=\"!\", U=\"\\\"\"]; also fixed T=\"device-token-this\", U=\"device-token-other\"): signOutUser issued 0 arrayRemove calls; call log = [clearNativeAuthToken, firebaseSignOut]; T stays in users/user-1.fcmTokens. Native: push for 'snap-new' with empty firebase_id_token and firebase_refresh_token -> notifier called 1 time (notifyNewSnap(senderName='Partner', caption='private caption')) and fetcher called 1 time.",
+      "lastRunTimestamp": 1792150481830
+    },
+    "2. Write bug condition exploration test for H2": {
+      "status": "passed",
+      "failingExample": "JS useWidgetSync: sync snap-prev, then rerender useWidgetSync(null,'',{fromServer:true}) -> clearCache called 0 times; later syncWidgetCache(snap-prev) returns {synced:false, reason:'unchanged'} with no write (marker never reset). signOutUser: call log [clearNativeAuthToken, firebaseSignOut], clearWidgetCache called 0 times. Native: WidgetCacheStore.clearSnap(Context) does not exist; persisted cache stays (last_snap_id=snap-partner, sender_name, caption, created_at_ms, image_path, reactions; files widget_snap.jpg, .tmp, .bak).",
+      "lastRunTimestamp": 1792159831302
+    },
+    "3. Write bug condition exploration test for M1": {
+      "status": "passed",
+      "failingExample": "On unfixed code all 3 BackupRulesTest cases fail: android:allowBackup expected \"false\" but was \"true\"; android:dataExtractionRules expected \"@xml/data_extraction_rules\" but was \"\" (absent); src/main/res/xml/data_extraction_rules.xml does not exist, so cloud-backup and device-transfer exclude no domains (root, file, database, sharedpref, external all included).",
+      "lastRunTimestamp": 1792159952830
+    },
+    "4. Write bug condition exploration test for M2": {
+      "status": "passed",
+      "failingExample": "Failed as expected on unfixed code. Counterexample [\"latestSnap\",\"resource-exhausted\"] (fast-check shrunk): after data then error, subscribe count stays 1 after advancing 60 s, after window 'focus', and after window 'online' (expected >= 2). subscribeSnapHistory and subscribeCircles use the same bare onSnapshot with no re-subscribe.",
+      "lastRunTimestamp": 1792160041533
+    },
+    "5. Write bug condition exploration test for M3": {
+      "status": "passed",
+      "failingExample": "Native: persisted S2 (createdAtMs=1700000700000), push S1 (createdAtMs=1700000400000) -> handleSnapPayload returned true, last_snap_id snap-S2 -> snap-S1, created_at_ms rolled back, image rewritten; commitSnap(S1) directly also returned true with the same overwrite. JS: sync S2, native readState reports S3, sync S2 again -> {synced:false, reason:'unchanged'}, write called once. fast-check counterexample (seed 883689135): native={snapId:'',reactions:''}, entry={id:'S1',reactions:'🔥'}, marker={id:'S1',reactions:'🔥'} -> no write although native differs.",
+      "lastRunTimestamp": 1792160883526
+    },
+    "6. Write bug condition exploration test for M4": {
+      "status": "passed",
+      "failingExample": "Stalling fetcher (blocks until abort(), ignores interrupts): fetchWithRetries took 31521 ms (> 9000 + 1000 ms), 3 attempts, 0 abort() calls. Confirms M4: 3 x 10 s per-attempt timeouts + 0.5 s + 1 s backoff, and future.cancel(true) never stops the blocked fetch.",
+      "lastRunTimestamp": 1792160991921
+    },
+    "7. Write bug condition exploration test for M5": {
+      "status": "passed",
+      "lastRunTimestamp": 1792191723997
+    },
+    "8. Write bug condition exploration test for M6": {
+      "status": "passed",
+      "failingExample": "Integration (emulator), K=70: fetchLoveNotes returned n_0059..n_0000 (the 60 oldest); the 10 newest n_0060..n_0069 were dropped. Seeded random (seed 20240601): counterexample K=117, same drop of the newest. Unit: fetchLoveNotes and fetchMemories build query(collection, where('circleId','==','C1')) only — no orderBy('createdAt','desc'), no limit(60).",
+      "lastRunTimestamp": 1792161700724
+    },
+    "9. Write bug condition exploration test for M7": {
+      "status": "passed",
+      "failingExample": "Rules: sole member 'sole_a' updating circles/X.memberIds [sole_a] -> [] is denied (PERMISSION_DENIED). PBT counterexample [[\"uid_0\",\"uid_1\"]]: A=uid_0 sole in X, B=uid_1 sole in Y; A joins Y, then leave X [uid_0] -> [] denied with PERMISSION_DENIED. UI: CircleManager with circle.memberIds=['user-1'] renders no 'Invite Code' input (join form hidden).",
+      "lastRunTimestamp": 1792161813594
+    },
+    "10. Write bug condition exploration test for L1": {
+      "status": "passed",
+      "failingExample": "onlyAlertOnce(\"s1\",\"s2\") and onlyAlertOnce(null,\"s1\"): SnapNotifier has no static boolean onlyAlertOnce(String,String) (NoSuchMethodException). F's notifyNewSnap(context, senderName, caption) takes no snapId and always posts setOnlyAlertOnce(true) under NOTIFICATION_ID 1001, so a different snap S2 arriving while S1's notification shows updates it silently. 2 tests, 2 failed.",
+      "lastRunTimestamp": 1792161883277
+    },
+    "11. Write bug condition exploration test for L2": {
+      "status": "passed",
+      "failingExample": "Exchange case: expired ID token + refresh-old, auth_generation 7; clear lands while securetoken responds (gen 7 -> 8). Afterwards prefs hold firebase_id_token=id-minted and firebase_refresh_token=refresh-rotated (signed-out credential resurrected). Commit case: credential seeded, snap-old persisted, auth_generation 3; scripted fetcher clears tokens and bumps gen to 4 mid-fetch. handleSnapPayload returned true, last_snap_id snap-old -> snap-new, image file rewritten.",
+      "lastRunTimestamp": 1792162108020
+    },
+    "12. Write bug condition exploration test for L3": {
+      "status": "passed",
+      "failingExample": "Counterexample: [{\"a\":\"uid_0\",\"b\":\"uid_1\",\"c\":\"uid_2\"}] — X=[uid_0,uid_1], Y=[uid_0,uid_2], snap in X sent by uid_1. uid_0 creating snapReactions/{sid} with circleId: Y, reactions {uid_0: '❤️'} → \"Expected request to fail, but it succeeded.\" (snapImages create with circleId: Y is likewise accepted: its create rule only checks isCircleMember(request.resource.data.circleId).) Sanity: same payloads with circleId: X are allowed.",
+      "lastRunTimestamp": 1792162205471
+    },
+    "13. Write bug condition exploration test for L4": {
+      "status": "passed",
+      "failingExample": "Counterexample: [400,{\"error\":{\"details\":[{\"errorCode\":\"INVALID_ARGUMENT\"}]}}] -> isTokenPermanentlyDead returned true (expected false). Canonical FCM v1 body {error:{code:400,status:'INVALID_ARGUMENT',message,details:[{'@type':'...FcmError',errorCode:'INVALID_ARGUMENT'}]}} also returns true. Confirms L4: UNREGISTERED_ERRORS contains 'INVALID_ARGUMENT'.",
+      "lastRunTimestamp": 1792162280148
+    },
+    "14. Write bug condition exploration test for L5": {
+      "status": "passed",
+      "lastRunTimestamp": 1792192511142
+    },
+    "15. Write bug condition exploration test for O1": {
+      "status": "passed",
+      "failingExample": "Counterexample [mounts=1, mix=[partner note only]]: fetchMyLoveNotes expected 1 call, got 0. Mount+remount case fails the same way. On F, reload() calls fetchLoveNotes(circleId, uid) (circle-wide, reads partner bodies) plus fetchRecentSnaps(circleId, 24) on every mount, then filters authorId client-side; nothing is cached.",
+      "lastRunTimestamp": 1792162441556
+    },
+    "16. Write preservation property tests for the push path and widget cache (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1792163786583
+    },
+    "17. Write preservation property tests for the session lifecycle (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1792164074046
+    },
+    "18. Write preservation property tests for listeners and circle selection (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1792164202346
+    },
+    "19. Write preservation property tests for security rules (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1792164379688
+    },
+    "20. Write preservation property tests for Worker sending (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1792164773558
+    },
+    "21. Write preservation property tests for surprise pools and the composer (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1792165053964
+    },
+    "22. Write preservation tests for the app manifest (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1792189248364
+    },
+    "24.7 Verify the M3 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792190895210
+    },
+    "24.8 Verify the M4 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792190938799
+    },
+    "24.9 Verify the L1 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792190982234
+    },
+    "24.10 Verify the push path and widget cache preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1792191055339
+    },
+    "25.5 Verify the H1 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792191796094
+    },
+    "25.6 Verify the H2 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792191843859
+    },
+    "25.7 Verify the M5 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792191879029
+    },
+    "25.8 Verify the L2 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792191917816
+    },
+    "25.9 Verify the push path and session preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1792191972026
+    },
+    "27.4 Verify the M2 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792192570997
+    },
+    "27.5 Verify the L5 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792192600650
+    },
+    "27.6 Verify the listener preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1792192633745
+    },
+    "28.6 Verify the M6 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792193440923
+    },
+    "28.7 Verify the M7 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792193492906
+    },
+    "28.8 Verify the L3 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792193548699
+    },
+    "28.9 Verify the O1 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792193599030
+    },
+    "28.10 Verify the rules and love-content preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1792193659830
+    },
+    "29.3 Verify the M1 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792193882688
+    },
+    "29.4 Verify the L4 exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1792193913094
+    },
+    "29.5 Verify the Worker and manifest preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1792193949883
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test for H1": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147378956
+      },
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147394154
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792149676275
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792149685568
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792150503189
+      }
+    ],
+    "2. Write bug condition exploration test for H2": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379012
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792150511171
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792159851328
+      }
+    ],
+    "3. Write bug condition exploration test for M1": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379046
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792159856524
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792159968521
+      }
+    ],
+    "4. Write bug condition exploration test for M2": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379074
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792159973157
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792160060075
+      }
+    ],
+    "5. Write bug condition exploration test for M3": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379105
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792160064326
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792160899485
+      }
+    ],
+    "6. Write bug condition exploration test for M4": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379136
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792160903479
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792161006102
+      }
+    ],
+    "7. Write bug condition exploration test for M5": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379164
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792161010080
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792161127199
+      }
+    ],
+    "8. Write bug condition exploration test for M6": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379191
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792161131039
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792161720502
+      }
+    ],
+    "9. Write bug condition exploration test for M7": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379224
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792161724668
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792161830146
+      }
+    ],
+    "10. Write bug condition exploration test for L1": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379256
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792161838022
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792161894995
+      }
+    ],
+    "11. Write bug condition exploration test for L2": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379288
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792161900173
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792162127798
+      }
+    ],
+    "12. Write bug condition exploration test for L3": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379346
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792162132285
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792162221347
+      }
+    ],
+    "13. Write bug condition exploration test for L4": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379392
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792162225746
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792162293711
+      }
+    ],
+    "14. Write bug condition exploration test for L5": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379423
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792162298070
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792162367299
+      }
+    ],
+    "15. Write bug condition exploration test for O1": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379455
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792162371425
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792162458273
+      }
+    ],
+    "16. Write preservation property tests for the push path and widget cache (BEFORE implementing fix)": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379480
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792162462972
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792163813138
+      }
+    ],
+    "17. Write preservation property tests for the session lifecycle (BEFORE implementing fix)": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379507
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792163817894
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792164100460
+      }
+    ],
+    "18. Write preservation property tests for listeners and circle selection (BEFORE implementing fix)": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379539
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792164106112
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792164227481
+      }
+    ],
+    "19. Write preservation property tests for security rules (BEFORE implementing fix)": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379565
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792164232156
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792164401703
+      }
+    ],
+    "20. Write preservation property tests for Worker sending (BEFORE implementing fix)": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379595
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792164406319
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792164795897
+      }
+    ],
+    "21. Write preservation property tests for surprise pools and the composer (BEFORE implementing fix)": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379622
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792164800859
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792165079207
+      }
+    ],
+    "22. Write preservation tests for the app manifest (BEFORE implementing fix)": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379648
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792165084191
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792189269974
+      }
+    ],
+    "23. Checkpoint - Baseline on unfixed code": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379687
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792189275044
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792189486836
+      }
+    ],
+    "24.1 Add the age guard, clear and state read to `WidgetCacheStore`": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379720
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792189492801
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792189702397
+      }
+    ],
+    "24.2 Expose clear, state and `replaceNewer` through `WidgetCachePlugin`": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379747
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792189707499
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792189829552
+      }
+    ],
+    "24.3 Bound the push fetch with one deadline and an abort": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379780
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792189834413
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190080926
+      }
+    ],
+    "24.4 Alert again for a different snap": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379807
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190088386
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190237542
+      }
+    ],
+    "24.5 Decide JS widget sync from native state, and add the JS clear": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379838
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190242817
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190455220
+      }
+    ],
+    "24.6 Clear the widget on a server-confirmed null snap": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379872
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190460162
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190852238
+      }
+    ],
+    "24.7 Verify the M3 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379898
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190863792
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190904643
+      }
+    ],
+    "24.8 Verify the M4 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379931
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190909971
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190947421
+      }
+    ],
+    "24.9 Verify the L1 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379965
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190951982
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190991731
+      }
+    ],
+    "24.10 Verify the push path and widget cache preservation tests still pass": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147379998
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792190997532
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191063148
+      }
+    ],
+    "25.1 Gate the native push path on a stored credential": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380029
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191068426
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191240993
+      }
+    ],
+    "25.2 Add the auth generation so in-flight native work cannot undo a clear": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380057
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191247557
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191486039
+      }
+    ],
+    "25.3 Remove this device's token and clear the widget on sign-out": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380088
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191490638
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191643883
+      }
+    ],
+    "25.4 Refresh the user after sign-up and drop stale profile reads": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380139
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191649342
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191759175
+      }
+    ],
+    "25.5 Verify the H1 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380186
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191765748
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191806766
+      }
+    ],
+    "25.6 Verify the H2 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380230
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191811703
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191852925
+      }
+    ],
+    "25.7 Verify the M5 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380263
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191858058
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191885393
+      }
+    ],
+    "25.8 Verify the L2 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380289
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191890112
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191923470
+      }
+    ],
+    "25.9 Verify the push path and session preservation tests still pass": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380321
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191928056
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191981875
+      }
+    ],
+    "26. Checkpoint - Widget cache and session": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380347
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191988625
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192187539
+      }
+    ],
+    "27.1 Add `resilientSnapshot`": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380373
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192192737
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192321079
+      }
+    ],
+    "27.2 Wrap the three listeners and fix the banner": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380403
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192326079
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192442434
+      }
+    ],
+    "27.3 Derive circle loading from the first snapshot": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380431
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192449836
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192547009
+      }
+    ],
+    "27.4 Verify the M2 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380465
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192552244
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192576848
+      }
+    ],
+    "27.5 Verify the L5 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380496
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192581639
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192607755
+      }
+    ],
+    "27.6 Verify the listener preservation tests still pass": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380523
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192612662
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192639821
+      }
+    ],
+    "28.1 Declare the composite indexes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380554
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192648513
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192689696
+      }
+    ],
+    "28.2 Order and limit the love queries, and add the own-notes query": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380581
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192696506
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192816056
+      }
+    ],
+    "28.3 Cache the composer per session and load snaps lazily": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380616
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192821636
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192975779
+      }
+    ],
+    "28.4 Update the security rules for the sole-member leave, tombstones and circle match": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380646
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192982077
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193160829
+      }
+    ],
+    "28.5 Let a sole member join another circle": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380672
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193166345
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193402822
+      }
+    ],
+    "28.6 Verify the M6 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380698
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193409555
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193452025
+      }
+    ],
+    "28.7 Verify the M7 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380727
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193456902
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193503172
+      }
+    ],
+    "28.8 Verify the L3 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380756
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193509871
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193559124
+      }
+    ],
+    "28.9 Verify the O1 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380781
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193564965
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193612093
+      }
+    ],
+    "28.10 Verify the rules and love-content preservation tests still pass": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380812
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193617308
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193666423
+      }
+    ],
+    "29.1 Turn off backup and device transfer": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380840
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193671726
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193747574
+      }
+    ],
+    "29.2 Keep tokens on `INVALID_ARGUMENT`": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380872
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193752726
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193842932
+      }
+    ],
+    "29.3 Verify the M1 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380906
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193848781
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193888634
+      }
+    ],
+    "29.4 Verify the L4 exploration test now passes": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380947
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193893794
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193921288
+      }
+    ],
+    "29.5 Verify the Worker and manifest preservation tests still pass": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147380979
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193928451
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193958900
+      }
+    ],
+    "30. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "dda4ee71-02d0-41c0-a3fa-1922b96092d3",
+        "chatSessionId": "sess_f87330d4-7950-4a6a-9300-e6d5cc9558ec",
+        "timestamp": 1792147381006
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193964235
+      },
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792194108753
+      }
+    ],
+    "24. Fix the widget cache (H2, M3, M4, L1)": [
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191063183
+      }
+    ],
+    "25. Fix sign-out and session (H1, H2 sign-out, L2, M5)": [
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792191981906
+      }
+    ],
+    "27. Fix realtime listeners (M2, L5)": [
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792192639864
+      }
+    ],
+    "28. Fix Firestore data, rules and the circle flow (M6, M7, L3, O1)": [
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193666464
+      }
+    ],
+    "29. Fix the platform and relay (M1, L4)": [
+      {
+        "executionId": "fa0247fe-f4a8-41f4-95f0-472da0985e52",
+        "chatSessionId": "sess_14242b06-0837-4aae-97e5-c1876a13c3c5",
+        "timestamp": 1792193958946
+      }
+    ]
+  }
+}

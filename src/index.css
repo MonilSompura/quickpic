@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Every colour in this file resolves through `theme()` against tailwind.config.js,
+   so the palette there is the single source of truth. */
+@layer base {
+  /* First-paint fallbacks for the measured chrome heights. App sets both on
+     :root from ResizeObservers on the header and the bottom nav; `--nav-h`
+     excludes the nav's safe-area padding. */
+  :root {
+    --header-h: 4rem;
+    --nav-h: 4.5rem;
+  }
+
+  body {
+    background-color: theme('colors.ink.950');
+    color: theme('colors.ink.50');
+    font-family: theme('fontFamily.sans');
+  }
+
+  :focus-visible {
+    outline: 2px solid theme('colors.brand.400');
+    outline-offset: 2px;
+  }
+  :focus:not(:focus-visible) { outline: none; }
+
+  /* Text fields: one indicator, the brand border. Buttons keep the ring above. */
+  input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: none;
+    border-color: theme('colors.brand.500');
+  }
+}
+
+@layer components {
+  /* Shared press feedback for raw touch controls. */
+  .pressable { @apply transition-[opacity,transform] active:opacity-80 motion-safe:active:scale-[0.98]; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Surface cards. No backdrop blur: it is costly on low-end Android WebViews,
+   so blur is reserved for the sticky header and bottom nav only. */
+.glass-panel {
+  background: theme('colors.ink.800 / 78%');
+  border: 1px solid theme('colors.white / 8%');
+  box-shadow: theme('boxShadow.card');
+}
+
+/* Pills and badges laid over photos: dark translucent so text stays legible. */
+.glass-pill {
+  background: theme('colors.black / 55%');
+  border: 1px solid theme('colors.white / 15%');
+}
+
+/* Photo Filter Effects.
+   Exactly the four styles in `VALID_FILTER_STYLES` (src/utils/snapModel.js), so a
+   `filter-${snap.filterStyle}` class can never dangle.
+   The home screen widget applies the same chains natively: keep these rules in sync
+   with SnapFilters.TABLE in
+   android/app/src/main/java/com/snapit/widget/SnapFilters.java (checked by
+   src/utils/filterParity.test.js). */
+.filter-normal { filter: none; }
+.filter-warm { filter: sepia(0.3) saturate(1.4) hue-rotate(-10deg); }
+.filter-vintage { filter: sepia(0.5) contrast(1.2) brightness(0.9); }
+.filter-mono { filter: grayscale(1) contrast(1.2); }
+
+/* Safe-area helpers for the packaged Android app.
+   Paired with `viewport-fit=cover` in index.html. On a device with a display
+   cutout or gesture-navigation bar these keep the sticky header and the bottom
+   toast clear of system UI; on a plain browser every inset resolves to 0, so the
+   layout is unchanged. */
+.safe-top {
+  padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+}
+
+.safe-bottom {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Left/right safe-area padding. Each site sets its own base gutter via
+   `--safe-x-base`. */
+.safe-x {
+  padding-left: calc(var(--safe-x-base, 0px) + env(safe-area-inset-left, 0px));
+  padding-right: calc(var(--safe-x-base, 0px) + env(safe-area-inset-right, 0px));
+}
+
+/* The fixed bottom tab bar carries its own bottom inset, so the row of icons sits
+   above the gesture-navigation bar rather than half under it. */
+.safe-nav-inset {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Clearance for that bar. Applied to <main> so the last element of a long screen
+   can be scrolled out from under the nav instead of being permanently covered.
+   `--nav-h` is the bar's measured height without its safe-area padding, set on
+   :root by `useNavMetrics`, so clearance follows the real bar at any font scale.
+   Its fallback, 4.5rem, is the bar at default font scale; 0.5rem is a small gap. */
+.pb-nav {
+  padding-bottom: calc(var(--nav-h, 4.5rem) + 0.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* The toast floats above the tab bar rather than behind it. */
+.safe-toast-bottom {
+  bottom: calc(var(--nav-h, 4.5rem) + 0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: theme('colors.ink.900 / 50%');
+}
+
+::-webkit-scrollbar-thumb {
+  background: theme('colors.brand.500 / 32%');
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: theme('colors.brand.500 / 60%');
+}

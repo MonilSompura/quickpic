@@ -1,0 +1,16 @@
+{
+  "name": "quickpic-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker that relays new-snap notifications to FCM, replacing the Blaze-only Cloud Function",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.42.0"
+  }
+}

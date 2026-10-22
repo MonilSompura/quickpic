@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  appwidget-provider metadata for SnapWidgetProvider.
+
+  updatePeriodMillis is 0 on purpose: the widget is push-driven. It is
+  refreshed by SnapMessagingService (task 24) when an FCM data message
+  arrives, by the app on foreground as a backstop (task 25/req 16.6), and
+  by a WorkManager poll (task 26/req 16.7) where push is unavailable. The
+  AppWidget framework's own periodic update (minimum 30 min) is not used.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_snap"
+    android:previewImage="@mipmap/ic_launcher"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_description" />

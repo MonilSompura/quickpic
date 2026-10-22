@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">QuickPic</string>
+    <string name="title_activity_main">QuickPic</string>
+    <string name="package_name">com.snapit.widget</string>
+    <string name="custom_url_scheme">com.snapit.widget</string>
+    <string name="widget_description">Shows the latest snap from your circle</string>
+    <string name="widget_empty_title">No snaps yet</string>
+    <string name="widget_image_desc">Latest snap photo</string>
+    <!-- "New photos" notification channel, shown in Android's per-app notification
+         settings, plus the fallbacks used when a push carries no sender or caption. -->
+    <string name="snap_channel_name">New photos</string>
+    <string name="snap_channel_description">When your partner sends you a photo</string>
+    <string name="snap_notification_title_fallback">New photo</string>
+    <string name="snap_notification_title">%1$s sent you a photo</string>
+    <string name="snap_notification_body_fallback">Tap to open QuickPic</string>
+    <!-- Channel for reactions, love notes, memories and unlocked notes. -->
+    <string name="event_channel_name">Notes, reactions and memories</string>
+    <string name="event_channel_description">When your partner reacts to a photo, leaves you a note or adds a memory</string>
+</resources>

@@ -1,0 +1,360 @@
+# Implementation Plan
+
+> **Execution boundary:** This plan implements the bugfix by producing audit evidence under `.kiro/specs/free-tier-usage-audit/audit/`. It does not authorize application, test, generated-bundle, Firebase, Cloudflare, Android, credential, data, or deployed-resource changes. All production inspection must be read-only and least-privilege. Cloudflare R2 is deferred future work only: do not provision a bucket, create bindings or credentials, change routes, migrate data, or implement an R2 code path.
+>
+> **Ordering:** Complete tasks in dependency order. Tasks explicitly marked **Parallelizable** may run concurrently only when they write isolated evidence fragments; merge shared manifests, graphs, ledgers, matrices, and reports serially in the designated reconciliation tasks.
+
+- [x] 1. Write the bug-condition exploration property test before executing the audit
+  - **Property 1: Bug Condition** - Exhaustive Usage Accountability
+  - **CRITICAL**: Write and run this property-based test against the unfixed audit state before creating audit results; it must fail because complete records do not yet exist.
+  - Generate `ScopeUnit`, `ServerPath`, `LifecycleCase`, and `DeploymentPath` fixtures matching `isBugCondition(input)` from the design, including omitted line intervals, unmapped source or shipped-bundle sinks, unreachable graph nodes, duplicate quota-event ownership, unsupported deployment assumptions, and findings without sufficient evidence.
+  - Assert the `expectedBehavior(result)` obligations from the design: exact line disposition, sink-to-terminal graph coverage, listener lifecycle evidence, exactly-once quota reconciliation, declared formula variables/units, evidence-valid findings, active-only production totals, explicit safe-behavior preservation, unchanged runtime/infrastructure, and R2 deferral.
+  - Scope deterministic counterexamples to at least one concrete missing record from each conservation gate: line, path, meter, and deployment.
+  - Run on the UNFIXED audit state and record the minimal counterexamples; do not weaken the property, create placeholder passing records, perform the audit, or modify runtime code when it fails.
+  - **EXPECTED OUTCOME**: FAIL, proving the accountability defect exists. Mark complete only after the test is written, run, and its failure is documented.
+  - _Design Property: 1 - Exhaustive Usage Accountability_
+  - _Requirements: 1.1–1.18, 2.1–2.18_
+
+- [x] 2. Write preservation property tests before executing the audit
+  - **Property 2: Preservation** - Audit-Only Safe Behavior
+  - **IMPORTANT**: Follow observation-first methodology on the unfixed repository and deployment state.
+  - Record baseline hashes for every file outside `.kiro/specs/free-tier-usage-audit/`, existing spec inputs, shipped bundles, and relevant configuration artifacts; record a redacted read-only deployment/resource snapshot without changing or invoking production paths.
+  - Generate non-bug inputs representing required bounded listeners, one circle-scoped archive reaction query, WorkManager `KEEP` repaint, widget cache idempotence, FCM early exits/deduplication, relay authentication/authorization/cache safeguards, count-first retention, on-demand full-image loading, local/emulator/development-only paths, dormant paths, and current Firestore base64 storage.
+  - Assert unchanged hashes and deployment state, retained safe classifications, exclusion of non-production work from confirmed totals, absence of secret/image content in evidence, no destructive/deployment commands, and no R2 resource, credential, configuration, source, route, or data migration.
+  - Run against the UNFIXED state and confirm the tests pass before audit artifacts are produced.
+  - **EXPECTED OUTCOME**: PASS, establishing the behavior and resource boundary the audit must preserve.
+  - _Design Properties: 2 - Audit-Only Safe Behavior; 6 - R2 Deferral_
+  - _Requirements: 3.1–3.14, 2.18_
+
+- [ ] 3. Execute the exhaustive free-tier usage audit as the bugfix
+  - Treat machine-readable records as the source of truth and render summaries from them. Use stable `scopeId`, `nodeId`, `quotaEventId`, `findingId`, and `evidenceId` references throughout.
+  - Keep all generated audit evidence under `.kiro/specs/free-tier-usage-audit/audit/`; use isolated temporary output for builds or comparisons and do not overwrite existing `dist` or Android packaged assets.
+
+  - [x] 3.1 Freeze the immutable audit snapshot and change boundary
+    - Capture commit, branch, worktree status, tracked-file hashes, ignored-but-shipped artifact hashes, `dist` hashes, Android packaged-public hashes, tool versions, inspection time, source/build/deployment identifiers, and configuration-key presence without values in `audit/snapshot.json` and the evidence index.
+    - Record uncommitted and source/generated drift exactly as found; do not normalize, rebuild in place, check out files, or alter the worktree.
+    - Hash all files outside the audit-output directory and establish before/after preservation checks. Record allowed output paths and prohibited operations, including production writes, notification sends, cleanup, deployment, plan upgrades, and all R2 provisioning or implementation.
+    - Use read-only/least-privilege credentials for external state. Mark unavailable or ambiguous state `unknown`; never infer deployment from source presence alone.
+    - **Success criteria:** snapshot records are reproducible, redacted, hash-complete for the defined boundary, and created without changing runtime or infrastructure.
+    - _Bug_Condition: snapshot or deployment evidence for a scoped item is missing, incomplete, or assumed_
+    - _Expected_Behavior: `expectedBehavior(result)` requires an evidenced snapshot and an empty runtime/infrastructure diff_
+    - _Preservation: all application, generated, configuration, credential, data, and deployed resources remain unchanged_
+    - _Design Properties: 2, 5, 6_
+    - _Requirements: 2.1, 2.14, 2.16, 3.1, 3.2, 3.13, 3.14_
+
+  - [x] 3.2 Establish audit schemas, validators, identifiers, and redaction rules
+    - Define the design-contracted records for snapshot, scope manifest, evidence index, call graph, listener lifecycle, idempotency matrix, cleanup ledger, deployment matrix, quota model, scenarios, findings, and report inputs.
+    - Add validators for exact interval coverage, allowed dispositions/edge kinds/statuses/categories, reference integrity, graph reachability, terminal classification, unique quota-event ownership, formula units, evidence thresholds, required scenario variables, and change-boundary enforcement.
+    - Define deterministic identifier generation and merge rules so parallel evidence work cannot create duplicate ids or concurrently mutate shared records.
+    - Add redaction checks for tokens, emails, document ids where sensitive, service-account material, `.env` values, and image content.
+    - **Success criteria:** malformed fixture records fail with precise diagnostics; valid empty structures can be created without asserting completeness.
+    - _Bug_Condition: audit records cannot be proven complete, reconciled, or safely redacted_
+    - _Expected_Behavior: all evidence references resolve and all conservation checks are mechanically testable_
+    - _Preservation: validators inspect evidence only and do not invoke or modify application/infrastructure paths_
+    - _Design Properties: 1, 2, 3, 5, 6_
+    - _Requirements: 2.1, 2.2, 2.14, 2.16, 2.17, 2.18, 3.13, 3.14_
+
+  - [x] 3.3 Complete the authored-line and shipped-artifact scope manifest
+    - **Parallelizable with 3.4 and 3.5 after 3.1–3.2**, provided each task writes isolated evidence and shared records are merged serially.
+    - Seed all tracked files, then add ignored-but-shipped/deployment surfaces: React source/tests/config, Firebase setup/services/functions/rules/indexes, Worker source/tests/config, Android Java/manifests/resources/tests, package and lock files, `dist`, Android packaged web assets, APK/build provenance where available, and runtime-affecting documentation/configuration.
+    - Partition every authored text file into ordered, contiguous, non-overlapping line intervals whose union is `[1, N]`; assign exactly one design disposition and source/build/environment/call-node/evidence metadata to every line, including comments, blanks, imports, and exports.
+    - Hash binary/generated artifacts and disposition them at artifact level with extracted runtime indicators and source-equivalence mapping rather than treating minified vendor code as authored SnapIt code.
+    - Add explicit directory-level exclusions for third-party dependencies and generated caches (`node_modules`, Worker dependency trees, `.gradle`, `.wrangler`, intermediates, logs, caches), with reasons and any required transitive SDK semantics references.
+    - Record only secret key names/presence and hashes. Do not copy values or image contents.
+    - **Success criteria:** 100% authored line coverage, no gaps/overlaps, every tracked/shipped surface represented, every exclusion justified, and all manifest references valid.
+    - _Bug_Condition: any in-scope line/artifact lacks exactly one complete reviewed disposition_
+    - _Expected_Behavior: line conservation passes and each server-related interval links to graph/evidence records_
+    - _Preservation: generated bundles are read and hashed but never overwritten or committed as incidental changes_
+    - _Design Properties: 1, 2_
+    - _Requirements: 2.1, 2.16, 3.13, 3.14_
+
+  - [x] 3.4 Independently discover and reconcile every server sink in source and shipped bundles
+    - **Parallelizable with 3.3 and 3.5 after 3.1–3.2**; do not seed this search from manifest dispositions, so it remains an independent completeness check.
+    - Search authored source, native code, Worker/Function code, rules/configuration, `dist`, and Android packaged assets for SDK calls, listeners, REST URLs, `fetch`, auth/token methods, Firebase/Firestore/FCM primitives, Cloudflare routes, Google JWK/OAuth/key endpoints, native networking, embedded endpoint/project strings, and any other server-capable primitive.
+    - Extract generated hosts, collection names, service-worker/network indicators, Firebase ids, and relay endpoints without exposing secrets. Map each generated sink to source or mark it unmapped; represent vendor SDK behavior as transitive semantics rather than authored call paths.
+    - Reconcile the independent sink inventory with all `direct-server` manifest intervals in both directions. Treat missing, extra, or unmapped entries as failing counterexamples, not editorial discrepancies.
+    - **Success criteria:** 100% source and shipped sink-to-manifest mapping, explicit generated/source equivalence or mismatch, and no unexplained server primitive.
+    - _Bug_Condition: a source or shipped server sink lacks a complete, independent mapping_
+    - _Expected_Behavior: every discovered sink is represented once and can be attached to a trigger-to-terminal graph_
+    - _Preservation: discovery is static/read-only and does not contact production endpoints_
+    - _Design Properties: 1, 2, 5_
+    - _Requirements: 2.1, 2.2, 2.14, 2.16, 3.13, 3.14_
+
+  - [x] 3.5 Build the initial active-versus-dormant deployment and artifact matrix
+    - **Parallelizable with 3.3 and 3.4 after 3.1–3.2** using read-only evidence only.
+    - Create matrix rows for Firebase Auth, Firestore/rules/indexes, Cloudflare notification Worker, Firebase `onSnapCreated` Function, web `dist`, Android packaged assets/APK, Firebase emulators, and R2.
+    - Separately evidence source presence, built/shipped inclusion, configuration, deployed revision, reachability, runtime invocation, and scenario inclusion. An embedded URL proves configuration only; a deployed function proves availability only.
+    - Record `active`, `dormant`, `development-only`, or `unknown` without collapsing uncertainty. Define confirmed, `worker-only`, `function-only`, `dual-active`, and `neither-active` scenario indicators.
+    - Record the R2 row as historical-design-only/deferred, with no current implementation, configuration, deployment, invocation, or current-total inclusion.
+    - **Success criteria:** production totals have a defensible active-path filter; dormant/unknown/alternate paths remain separate; no production mutation or invocation was used to prove status.
+    - _Bug_Condition: deployment status is assumed or code presence is mistaken for active quota impact_
+    - _Expected_Behavior: deployment conservation includes only evidenced active paths in confirmed totals_
+    - _Preservation: deployment inspection is read-only and R2 remains absent/deferred_
+    - _Design Properties: 2, 5, 6_
+    - _Requirements: 2.8, 2.14, 2.16, 2.18, 3.1, 3.2, 3.13, 3.14_
+
+  - [x] 3.6 Checkpoint - Validate the inventory foundation
+    - Run schema/reference checks and compare scope, independent sink, generated-artifact, and deployment inventories.
+    - Resolve every gap or create a precisely bounded `potential issue requiring measurement` record; do not proceed with an unexplained gap.
+    - **Success criteria:** line conservation passes; source/shipped sink lists reconcile; every deployment row has evidence or explicit `unknown`; snapshot and preservation hashes still match.
+    - _Design Properties: 1, 2, 5, 6_
+    - _Requirements: 2.1, 2.2, 2.14, 2.16, 2.18, 3.13, 3.14_
+
+  - [x] 3.7 Build the trigger-to-terminal call graph and initial quota-event ledger
+    - Trace backward from every sink to all design roots: auth/session events, launch, token rotation, mount/unmount, circle/tab/selection changes, publish/reaction/delete, focus/visibility/reconnect, FCM receipt, WorkManager, relay request, Firebase trigger, and build/deployment.
+    - Trace forward through responses, listener delivery/redelivery, retries, replay, concurrent/fire-and-forget continuations, timeout semantics, cache/disk/bridge work, rollback, pruning, token cleanup, notification, and retained/orphan states.
+    - Annotate every node/edge with condition, cardinality, payload, lifetime, timeout/cancellation, retry/replay, concurrency, dedupe key and guard timing, work before guard, cleanup, environment/deployment reference, evidence, and terminal service meter.
+    - Assign one stable `quotaEventId` to each terminal effect. Shared downstream effects may be referenced by multiple findings but must have one owner and one count.
+    - Require every path to end in success, bounded no-op, failure, retry, cleanup, orphan, or explicit unknown. Keep fire-and-forget cost after caller completion and never treat stale-result suppression as cancellation without evidence.
+    - **Success criteria:** 100% sinks reachable from roots, 100% paths classified at a terminal, and every initial quota event uniquely owned with valid units.
+    - _Bug_Condition: a server/lifecycle path lacks a complete trigger, terminal, multiplicity, retry, dedupe, cleanup, deployment, or quota trace_
+    - _Expected_Behavior: path and meter conservation can be recomputed from graph and ledger_
+    - _Preservation: safe and local-only terminal effects remain visible but are not added to cloud totals_
+    - _Design Properties: 1, 2, 3, 4, 5_
+    - _Requirements: 2.2, 2.6, 2.7, 2.8, 2.12, 2.16, 2.17, 3.13_
+
+  - [x] 3.8 Analyze authentication and FCM-token paths
+    - **Parallelizable evidence work after 3.7** with 3.9–3.17; write isolated traces and merge graph/matrix changes in 3.19.
+    - Trace sign-up, sign-in, restored session, auth listener, user-profile read, app launch, native token lookup, registration update, ID-token refresh/publication to native, FCM rotation, account switch/sign-out, send-time dead-token detection, and stale-token cleanup.
+    - Measure overlapping/sequential token capture, in-flight behavior, token-unavailable branches, and whether persisted/`arrayUnion` idempotence suppresses calls or only array growth. Quantify token lookups, Firestore update attempts, accumulated distinct tokens, retries, stale-token lifetime, and repair trigger.
+    - Exercise safe emulator/mock sequences for repeated launch/auth/rotation/account changes; do not obtain or send production tokens.
+    - Preserve and separately evidence token-array idempotence, send-time token deduplication, permanent-dead-token cleanup, and early exits.
+    - **Success criteria:** every token trigger and downstream attempt has a finite formula or an evidence-backed missing-bound finding.
+    - _Bug_Condition: token trigger overlap, call suppression, stale-token behavior, or quota effect is unproven_
+    - _Expected_Behavior: token lookup/update/cleanup multiplicity is evidenced from trigger through terminal effect_
+    - _Preservation: existing token safeguards and data-only payload behavior remain unchanged and explicitly safe where proven_
+    - _Design Properties: 1, 2, 4_
+    - _Requirements: 2.3, 2.12, 2.16, 2.17, 3.8, 3.9, 3.12_
+
+  - [x] 3.9 Build and exercise the React listener lifecycle matrix
+    - **Parallelizable evidence work after 3.7** with 3.8 and 3.10–3.17.
+    - Cover auth, circles, bounded latest snap, bounded history, selected-snap reactions, and circle-wide reactions for all minimum transitions in the design: signed-out launch; sign-in/restore; circle create/join/partner; home; archive open/close/reopen; rapid A/B selection/detail close; reaction updates; user/circle key change; sign-out; disconnect/reconnect; unmount/remount; development StrictMode double-effect.
+    - For each transition record query identity/bounds, attach/detach counts, concurrent overlap, initial/update/reconnect documents, empty-query minimum, retained callbacks, dependent rule accesses, and environment-specific behavior.
+    - Verify actual component composition rather than assuming inactive tabs unmount. Distinguish valid bounded listeners and one circle-scoped reaction query from duplicate attachment, leak, avoidable redelivery, or development-only duplication.
+    - Use emulator/hook instrumentation where semantics are preserved and date authoritative reconnect/billing evidence where emulator behavior differs.
+    - **Success criteria:** every required transition has an observed or explicitly blocked row, active counts never go negative, teardown pairs with live identities, and read formulas reproduce traces.
+    - _Bug_Condition: listener topology, lifetime, overlap, reconnect, teardown, or dependent reads are incomplete_
+    - _Expected_Behavior: every listener transition has a measured lifecycle and reproducible read formula_
+    - _Preservation: required bounded listeners and the circle-scoped reaction query are recognized as valid unless contrary evidence exists_
+    - _Design Properties: 1, 2, 4_
+    - _Requirements: 2.4, 2.10, 2.13, 3.4, 3.5_
+
+  - [x] 3.10 Analyze foreground widget synchronization, concurrency, and local boundaries
+    - **Parallelizable evidence work after 3.7** with 3.8–3.9 and 3.11–3.17.
+    - Trigger mount, snap delivery, reaction delivery, visibility, and focus while holding the first bridge promise pending; count JavaScript calls, native bridge invocations, cache checks, disk writes, and repaints before and after JS/native idempotence boundaries.
+    - Model near-simultaneous multiplier `G`, state-key timing, native persisted-snap/reaction guard timing, atomic file/metadata commit, failures, and sign-out/credential transitions.
+    - Confirm WorkManager unique periodic work, 15-minute minimum, and `KEEP` behavior; prove local-cache repaint has zero server/image traffic or classify missing evidence.
+    - Keep bridge/disk/WorkManager meters for amplification explanation but exclude proven local-only work from cloud quota totals.
+    - **Success criteria:** concurrent coalescing/idempotence boundaries are proven, server cost is zero where evidenced, and any pre-boundary duplicate local work has a finite formula/classification.
+    - _Bug_Condition: concurrent widget triggers or guard timing lack a complete amplification proof_
+    - _Expected_Behavior: every widget-sync path is classified as server amplification, local overhead, or safe behavior with evidence_
+    - _Preservation: cache idempotence, atomic commits, local repaint, and WorkManager semantics remain unchanged_
+    - _Design Properties: 1, 2, 4_
+    - _Requirements: 2.5, 2.16, 2.17, 3.6, 3.7_
+
+  - [x] 3.11 Analyze publish, timeout, retry, concurrency, pruning, and rollback
+    - **Parallelizable evidence work after 3.7** with 3.8–3.10 and 3.12–3.17; coordinate cleanup artifact ids with 3.18.
+    - Build minimum/expected/worst vectors for validation/compression, thumbnail-bearing snap write, full-image write, rule-dependent work, count query/fallback, pruning selection/deletes, relay request, asynchronous continuations, listener delivery, native effects, and UI completion.
+    - Delay each write across the UI timeout; inject connectivity loss/failure; retry after timeout; run two rapid publishes and overlapping prune jobs. Observe queued work that continues, generated snap ids, later completion, rollback success/failure, duplicate docs, repeated relay, and no-op/repeated deletes.
+    - Distinguish UI timeout from SDK cancellation or committed failure; do not assume timeout cancels queued work. Separate `P` publish attempts, `R` relay replays, `C_prune` concurrency, rollback, and best-effort fire-and-forget costs.
+    - Verify count-first preference, configured retained quota `Q`, fallback reads of thumbnail-bearing documents, and up-to-three associated deletes per selected snap from current code/runtime evidence.
+    - **Success criteria:** one logical publish has reproducible meter vectors and finite formulas for retries/concurrency, or the missing bound is classified with a concrete counterexample.
+    - _Bug_Condition: compound publish and post-timeout work lack bounded, exactly-once accounting_
+    - _Expected_Behavior: minimum/expected/worst publish budgets include asynchronous, rollback, prune, relay, rules, and retained effects_
+    - _Preservation: current two-write storage, count-first retention, associated deletes, and best-effort semantics remain unchanged_
+    - _Design Properties: 1, 2, 3, 4_
+    - _Requirements: 2.6, 2.7, 2.12, 2.13, 2.17, 3.3, 3.10_
+
+  - [x] 3.12 Analyze archive, reaction, and full-image amplification
+    - **Parallelizable evidence work after 3.7** with 3.8–3.11 and 3.13–3.17.
+    - Measure archive history and circle-reaction initial/update/reconnect reads, selected-snap reaction listeners, full-image attempts, missing-image thumbnail fallback reads, returned document bytes, and security-rule dependent accesses.
+    - Exercise open/change/close/reopen, repeated same-image opens, failed full-image reads, and rapid A/B/C selection with controlled completion ordering. Count abandoned-but-uncancelled requests unless request abortion is evidenced; distinguish stale-result UI guards from network cancellation.
+    - Quantify multiplier `M` for detail opens and `X` for rapid selections. Record existing query limits, request ordering guards, on-demand full-image behavior, and thumbnail fallback as bounds/safeguards.
+    - **Success criteria:** archive/detail formulas reproduce observed calls/bytes for normal, failure, reconnect, repeat, and rapid-selection cases without double-counting listener and direct reads.
+    - _Bug_Condition: archive/full-image listener, fallback, cancellation, cache, or transfer amplification is unquantified_
+    - _Expected_Behavior: initial/incremental reads and bytes are bounded by evidenced formulas and guard locations_
+    - _Preservation: one circle reaction query, on-demand full image, thumbnail fallback, and stale-result ordering remain unchanged_
+    - _Design Properties: 1, 2, 3, 4_
+    - _Requirements: 2.4, 2.10, 2.13, 2.15, 2.17, 3.5, 3.11_
+
+  - [x] 3.13 Analyze Cloudflare Worker warm, cold, failure, and replay paths
+    - **Parallelizable evidence work after 3.7** with 3.8–3.12 and 3.14–3.17.
+    - Trace bearer verification; JWK cache hit/miss and lifetime; sender/circle authorization; service-account access-token cache hit/miss and lifetime; snap, circle, and recipient-user reads; recipient/token deduplication; one FCM HTTP request per distinct token; dead-token cleanup; and all error terminals.
+    - Run mocked Worker harness schedules for warm isolate, cold isolate, cache expiry, normal tokens, maximum legal tokens, permanent/transient failures, and the same authorized `snapId` replayed `R` times. Do not invoke the production relay or send production FCM.
+    - Calculate Worker requests, subrequests, CPU if measurable, Google JWK/OAuth requests, Firestore reads/writes, FCM attempts, response bytes, and replay multiplier. Prove whether a per-snap idempotency/rate boundary exists; per-invocation token dedupe is not replay protection.
+    - Preserve authentication, sender/circle authorization, recipient/token dedupe, credential caching, and permanent-only dead-token removal as safe findings where evidenced.
+    - **Success criteria:** warm/cold/replay vectors use actual cache keys/lifetimes and token fan-out, and every failure/replay terminal reconciles to stable quota events.
+    - _Bug_Condition: Worker cache, fan-out, failure, replay, or cleanup multiplicity is incomplete_
+    - _Expected_Behavior: `RelayVector` is reproducible for warm, cold, maximum-token, and replay schedules_
+    - _Preservation: current relay authentication/authorization/dedupe/cache/cleanup safeguards remain unchanged_
+    - _Design Properties: 1, 2, 3, 4, 5_
+    - _Requirements: 2.8, 2.9, 2.12, 2.14, 2.16, 2.17, 3.9, 3.12, 3.13_
+
+  - [x] 3.14 Establish Firebase Function dormancy and notification deployment exclusivity
+    - **Parallelizable evidence work after 3.7** with 3.8–3.13 and 3.15–3.17; use the initial matrix from 3.5.
+    - Trace the source-level Firestore create trigger, circle/user reads, multicast send, per-user stale-token cleanup, platform retry semantics, and quota events independently of whether the Function is deployed.
+    - Use read-only function listings, deployed revision/configuration, logs or equivalent non-mutating invocation evidence, Firebase Spark constraints, Worker deployment evidence, and shipped relay configuration to classify the Function as active, dormant, or unknown.
+    - Prove or explicitly fail to prove deployment exclusivity. Keep `worker-only`, `function-only`, `dual-active`, and `neither-active` formulas separate; never include dormant code in confirmed totals or hide an unknown dual-fan-out risk.
+    - **Success criteria:** confirmed production fan-out implementation is evidenced, the Firebase Function's dormancy/activity is not inferred from source alone, and duplicate fan-out appears only in an evidenced or labeled alternate scenario.
+    - _Bug_Condition: notification implementation activity or exclusivity is unevidenced_
+    - _Expected_Behavior: deployment conservation separates confirmed and alternate fan-out totals_
+    - _Preservation: no function or Worker is deployed, invoked, disabled, deleted, or reconfigured_
+    - _Design Properties: 1, 2, 4, 5_
+    - _Requirements: 2.8, 2.14, 2.16, 2.17, 3.1, 3.13, 3.14_
+
+  - [x] 3.15 Analyze Android FCM zero-, one-, and three-attempt branches
+    - **Parallelizable evidence work after 3.7** with 3.8–3.14 and 3.16–3.17.
+    - Use Android/JVM/native harnesses for already-persisted snap, missing credential, expired/permanent authorization failure, first-attempt success, transient success on attempt three, all-transient-failure, repeated delivery after success, repeated delivery after failure, and atomic cache commit failure.
+    - Record credential publication/use timing, Firestore REST URL and attempt count, timeout/backoff schedule, retry classification, response-body bytes, parse/commit, persisted-snap guard, notification outcome independent of fetch, and later redelivery behavior.
+    - Derive exact zero, one, and up-to-three attempt formulas using `H`, including when bodies transfer on failures; distinguish logical FCM delivery from native REST attempts and local notification/cache work.
+    - Preserve missing/invalid-credential early exit, persisted-snap no-op, permanent-failure short circuit, atomic commit, fixed notification identity, and local WorkManager repaint where proven.
+    - **Success criteria:** every native branch has an observed trace, maximum reads/bytes per logical snap, repair/redelivery behavior, and a graph terminal.
+    - _Bug_Condition: native retry branches, credentials, redelivery, or bytes lack complete accounting_
+    - _Expected_Behavior: native attempts match the design's zero/one/three branch model and quota events_
+    - _Preservation: native early exits, idempotence, atomic commit, notification, and local repaint remain unchanged_
+    - _Design Properties: 1, 2, 3, 4_
+    - _Requirements: 2.5, 2.11, 2.12, 2.15, 2.17, 3.6, 3.7, 3.8, 3.12_
+
+  - [x] 3.16 Account for Firestore security-rule dependent reads and denied operations
+    - **Parallelizable evidence work after 3.7** with 3.8–3.15 and 3.17; provide coefficients to all domain analyses before final reconciliation.
+    - Map membership, sender, recipient, and collection-specific rule dependencies for reads, queries, writes, deletes, reactions, Worker/Function access where applicable, and native REST thumbnail fetches.
+    - Run allowed and denied emulator cases where semantics are representative; supplement with dated authoritative evidence for rule-dependent access billing, per-evaluation caching, query minimum charges, index/aggregate behavior, and rejected-operation cost.
+    - Keep `firestoreRuleDependentReads` and `firestoreAggregateIndexReads` separate until authoritative semantics define folding into billed reads. State unknowns rather than assuming an operation is free or exactly one unit.
+    - Feed rule costs into listener, publish, archive, cleanup, and native formulas without assigning a second quota-event owner.
+    - **Success criteria:** every relevant Firestore operation has collection-specific rule semantics, denied paths are accounted for, and totals cite E2/E3 rather than assumptions.
+    - _Bug_Condition: client-centric counts omit rule-dependent or denied-request work_
+    - _Expected_Behavior: rule accesses and query minimums are evidenced and reconciled in each affected total_
+    - _Preservation: rules and indexes are inspected/tested without deployment or production writes_
+    - _Design Properties: 1, 2, 3_
+    - _Requirements: 2.2, 2.4, 2.6, 2.10, 2.12, 2.13, 2.17, 3.4, 3.5, 3.10_
+
+  - [x] 3.17 Measure base64 storage and transfer amplification
+    - **Parallelizable evidence work after 3.7** with 3.8–3.16; use redacted/synthetic representative images and never store image contents in evidence.
+    - Measure minimum, median, p95, and configured-cap decoded thumbnail/full-image bytes; actual base64/data-URL UTF-8 lengths; serialized document bytes; defensible document/index overhead; and reaction/metadata bytes.
+    - Validate `4 * ceil(n / 3)` plus prefix and measured overhead. Model retained storage, failed cleanup/orphan bytes, thumbnail-bearing latest/history transfer and redelivery, on-demand full-image transfer, fallback transfer, and native retry bodies.
+    - Project daily/monthly retained bytes and outbound/client bytes for retained quota `Q`, cleanup failure fraction, archive/reconnect behavior, and two-person low/expected/stress usage.
+    - Create exactly one R2 `deferred work` boundary record: no bucket exists; current base64/document/transfer/cleanup pressure motivates a separate future requirements/security/migration/rollback design; this task must not provision, configure, credential, route, code, or migrate R2.
+    - **Success criteria:** decoded and stored/transferred bytes are never conflated, distributions/formulas reproduce samples, and R2 appears only as deferred future work.
+    - _Bug_Condition: base64 expansion, document overhead, transfer redelivery, retained storage, or leakage is unmeasured_
+    - _Expected_Behavior: storage/transfer formulas use actual encoded/document bytes and declared retention/cleanup variables_
+    - _Preservation: current Firestore image storage and application behavior remain unchanged; R2 is not implemented_
+    - _Design Properties: 1, 2, 3, 6_
+    - _Requirements: 2.10, 2.11, 2.12, 2.15, 2.17, 2.18, 3.2, 3.3, 3.11, 3.14_
+
+  - [x] 3.18 Build the cleanup and orphan ledger after domain traces complete
+    - Depend on 3.8, 3.11–3.17 so creation/failure/repair edges and sizes are known.
+    - Cover orphaned snap metadata, orphaned `snapImages`, orphaned/empty reaction documents, excess retained snaps, partial per-snap delete sets, failed rollback, overlapping prune/no-op deletes, stale FCM tokens, duplicate notification attempts, stale native credentials, widget temporary/backup files, and generated/deployed revision drift.
+    - For each class record creation path, failure boundary, observable state, normal cleanup, read/count/write/delete cost, retry/repair trigger, maximum lifetime, concurrency, retained bytes, and permanent risk.
+    - Exercise safe fault injection for each delete/rollback boundary and overlapping prune jobs. Mark `self-healing` only when a concrete later trigger, query participation, associated deletes, and bounded repair are proven.
+    - **Success criteria:** every required artifact class has a terminal/repair path and cost; no-repair classes are classified as confirmed or potential retained risks according to evidence.
+    - _Bug_Condition: an artifact or cleanup path lacks bounded lifetime, repair trigger, or reconciled cost_
+    - _Expected_Behavior: cleanup/orphan ledger proves normal, excess, fallback, concurrent, and permanent outcomes_
+    - _Preservation: cleanup and retention behavior is fault-tested only in safe harnesses and not changed or run destructively in production_
+    - _Design Properties: 1, 2, 3, 4_
+    - _Requirements: 2.3, 2.6, 2.7, 2.8, 2.11, 2.12, 2.15, 2.17, 3.9, 3.10, 3.12_
+
+  - [x] 3.19 Serially merge domain evidence and reconcile graphs, matrices, and quota events
+    - Merge isolated fragments from 3.8–3.18 into `call-graph.json`, `listener-lifecycle.csv`, `idempotency-matrix.csv`, `cleanup-ledger.csv`, `deployment-matrix.json`, and the evidence index; do not concurrently edit these shared outputs.
+    - Instantiate all required graph families and schedules from the design, including delayed retry, rapid publishes/selections, relay replay, prune overlap, widget overlap, FCM redelivery, and sign-out during credential use.
+    - Distinguish state idempotence, network-attempt suppression, in-flight coalescing, durable replay protection, cleanup idempotence, and UI stale-result suppression.
+    - Re-run root reachability, terminal classification, graph-to-manifest references, deployment filters, and exactly-once quota-event ownership. Reconcile measured single-event vectors with graph formulas and eliminate double counting across findings.
+    - Finalize active/dormant/unknown statuses with E4 evidence while retaining separate deployment sensitivity indicators.
+    - **Success criteria:** path and meter conservation both pass; every graph/matrix/ledger row resolves to evidence; production events are filtered only by evidenced active deployments.
+    - _Bug_Condition: merged records conflict, omit a path, double-count a meter, or assume deployment_
+    - _Expected_Behavior: all paths and quota events reconcile exactly once across shared audit records_
+    - _Preservation: local/dormant/development/unknown work remains separate from confirmed production totals_
+    - _Design Properties: 1, 2, 3, 4, 5_
+    - _Requirements: 2.2–2.17, 3.4–3.13_
+
+  - [x] 3.20 Checkpoint - Validate domain coverage before scenario modeling
+    - Confirm every required call-graph family, lifecycle case, concurrency/replay schedule, native branch, cleanup class, rule path, storage sample, and deployment row is executed or has a bounded measurement-needed record.
+    - Re-run line, path, meter, and deployment conservation plus redaction and change-boundary checks.
+    - **Success criteria:** 100% sink reachability and quota reconciliation; no unexplained evidence/reference gap; unchanged non-audit hashes and deployments; R2 still absent.
+    - _Design Properties: 1, 2, 3, 4, 5, 6_
+    - _Requirements: 2.1–2.18, 3.1–3.14_
+
+  - [x] 3.21 Build low, expected, and stress quota formulas against current free-tier allowances
+    - At audit execution time, retrieve dated authoritative allowances and qualifications for every applicable Firebase Spark, Firestore, FCM/Google endpoint, and Cloudflare Worker Free meter; record value, unit, reset period, effective date, region/project qualification, and E3 source. Do not copy unversioned assumptions from the design.
+    - Define all shared variables from the design (`U=2`, `D`, `S`, `L`, `C`, `A`, `M`, verified `Q`, `T`, `R`, `P`, `G`, `H`, `X`, `F_cleanup`, `K_dev`) and publish measured coefficients/distributions rather than hidden constants.
+    - Compute low, expected, and legal bounded stress scenarios for auth/token work, listener attaches/redelivery, publish/prune/rollback, archive/detail, Worker warm/cold/replay, native fetch, storage/transfer, cleanup leakage, and local explanatory meters.
+    - Compute confirmed active-production totals plus `worker-only`, `function-only`, `dual-active`, `neither-active`, development-remount, and unresolved sensitivity scenarios without merging them.
+    - For each allowance calculate utilization, headroom, daily peak, billing-period total, and days/time-to-exhaust using consistent dimensions. Recompute totals from quota events and compare with measured traces.
+    - **Success criteria:** formulas are deterministic, unit-valid, monotonic in retry/replay/concurrency variables, dated against current allowances, and exactly reproducible from `quota-model.json` and `scenarios.csv`.
+    - _Bug_Condition: scenarios use missing assumptions, stale/unsourced allowances, inconsistent units, or unreconciled totals_
+    - _Expected_Behavior: low/expected/stress and deployment sensitivities expose headroom/exhaustion thresholds for each meter_
+    - _Preservation: formulas model current plans and behavior only; they do not enable paid services or change quotas/resources_
+    - _Design Properties: 1, 2, 3, 4, 5_
+    - _Requirements: 2.6, 2.8–2.17, 3.1, 3.13_
+
+  - [x] 3.22 Classify all findings with evidence and bounded recommendations
+    - Create one primary category per finding: `confirmed issue`, `potential issue requiring measurement`, `safe/intentional behavior`, or `deferred work`.
+    - Include source/runtime/deployment evidence, trigger, proof/reproduction, services/meters, unique quota-event references, amplification formula, low/expected/stress impact, severity based on the tightest active allowance, confidence, assumptions, safe comparison, and a bounded recommendation that is not implemented.
+    - Enforce evidence thresholds: E1+E2 or deterministic proof+E3 for confirmed issues; E4 for deployment-dependent conclusions; negative/bound proof for safe behavior; explicit missing evidence for potential issues.
+    - Create explicit safe findings for important safeguards and inactive/local paths. Keep dormant, emulator, development, and unknown alternate paths out of confirmed totals.
+    - Create exactly one R2 `deferred work` finding and state the no-provisioning/no-implementation boundary. Do not present R2 as a current fix or assumed architecture.
+    - Rank confirmed issues by free-tier exhaustion risk and urgency without changing code, configuration, data, plans, or infrastructure.
+    - **Success criteria:** every finding validates against taxonomy/evidence/severity rules and no quota event is counted again because multiple findings reference it.
+    - _Bug_Condition: a conclusion lacks evidence, classification, formula, deployment status, safe comparison, or unique meter ownership_
+    - _Expected_Behavior: findings are reproducible, non-duplicative, and distinguish defects from safe behavior and deferred work_
+    - _Preservation: recommendations are report-only; R2 and all other remediations remain unimplemented_
+    - _Design Properties: 1, 2, 3, 5, 6_
+    - _Requirements: 2.16, 2.17, 2.18, 3.1–3.14_
+
+  - [x] 3.23 Perform independent completeness and preservation validation
+    - Have an independent reviewer/process regenerate file/line counts and sink searches without consuming the completed manifest; compare results to the audit records.
+    - Validate exact line interval union, independent sink equivalence, source/generated mapping, graph root reachability, terminal coverage, unique quota-event ownership, formula recomputation/units, evidence-reference integrity/thresholds, redaction, deployment filtering, and required-case coverage.
+    - Recompute low/expected/stress and alternate deployment totals from machine-readable inputs and compare structurally or byte-for-byte with published values.
+    - Re-run outside-spec hashes and read-only deployment snapshots; assert no source/test/config/generated/deployed/data/credential changes, no destructive/deployment commands, no production notification/write/cleanup actions, no paid-plan changes, and no R2 resource/configuration/code/data path.
+    - Record every unresolved external-state dependency as `unknown` or `potential issue requiring measurement`; do not waive a conservation failure silently.
+    - **Success criteria:** all four conservation gates pass, all completion gates from the design pass, and preservation/R2 boundaries are independently verified.
+    - _Bug_Condition: completeness or preservation relies on the same inventory, unsupported assumptions, or unreproducible totals_
+    - _Expected_Behavior: an independent run reproduces classifications or identifies exactly which external state changed_
+    - _Preservation: all non-audit artifacts and resources match the frozen baseline_
+    - _Design Properties: 1, 2, 3, 4, 5, 6_
+    - _Requirements: 2.1–2.18, 3.1–3.14_
+
+  - [x] 3.24 Generate the final evidence-backed audit report
+    - Render `audit/report.md` from the machine-readable snapshot, manifest, graph, matrices, ledgers, quota model, scenarios, findings, and evidence index rather than hand-copying totals.
+    - Include scope/exclusions and hashes; methodology and limitations; active/dormant deployment matrix; trigger-to-terminal summaries; auth/token, listener, widget, publish, archive, Worker, Function, Android, rules, cleanup, storage/transfer analyses; current allowance table; low/expected/stress and alternate scenarios; ranked findings; safe/intentional behavior; unknowns; and reproducible commands.
+    - State that the audit did not implement fixes or change production. Include R2 only in a deferred-future-work section that records no current bucket and expressly prohibits treating this audit as authorization to provision or migrate.
+    - Link every report claim and total to stable evidence, graph, quota-event, scenario, finding, and requirement/property references. Avoid exposing secrets, image contents, or sensitive identifiers.
+    - **Success criteria:** the report is reproducible from records, contains no orphan claim/number, separates confirmed and alternate totals, and communicates both risk and preserved safeguards.
+    - _Bug_Condition: maintainers lack a complete, reproducible, evidence-backed usage model and final classification_
+    - _Expected_Behavior: `expectedBehavior(result)` is true for the complete audit snapshot_
+    - _Preservation: report-only output; no application/infrastructure remediation or R2 work is performed_
+    - _Design Properties: 1, 2, 3, 4, 5, 6_
+    - _Requirements: 2.1–2.18, 3.1–3.14_
+
+  - [x] 3.25 Verify the original bug-condition exploration test now passes
+    - **Property 1: Expected Behavior** - Exhaustive Usage Accountability
+    - **IMPORTANT**: Re-run the same property test from task 1; do not replace it with a new, weaker test.
+    - Confirm all generated inputs satisfying `isBugCondition` now receive a complete disposition, graph, lifecycle/multiplicity model, deployment status, evidence-valid classification, and exactly-once quota reconciliation.
+    - Confirm the four original minimal counterexamples and all independently discovered counterexamples are resolved by real evidence or explicitly bounded unknown findings allowed by the design.
+    - **EXPECTED OUTCOME**: PASS, confirming the accountability bug is fixed by the completed audit.
+    - _Design Properties: 1, 3, 4, 5_
+    - _Requirements: 2.1–2.17_
+
+  - [x] 3.26 Verify preservation tests still pass
+    - **Property 2: Preservation** - Audit-Only Safe Behavior
+    - **IMPORTANT**: Re-run the same preservation properties from task 2; do not write replacement tests that accept new changes.
+    - Confirm required behavior/safeguards retain evidence-backed safe classifications; non-production and dormant paths remain separated; outside-spec hashes and read-only deployments match; no secrets/images leaked; and no application, tests, config, generated bundle, data, credential, plan, or deployed resource changed.
+    - Confirm R2 remains exactly one deferred-work record with no bucket, binding, route, credential, source path, migration, or provisioning.
+    - **EXPECTED OUTCOME**: PASS, confirming the audit introduced no behavior or infrastructure regression.
+    - _Design Properties: 2, 5, 6_
+    - _Requirements: 2.18, 3.1–3.14_
+
+- [-] 4. Final checkpoint - Ensure the audit is complete, reproducible, and change-free
+  - [x] 4.1 Correct stale validation and final-phase preservation harness assumptions
+    - Replace the fixed evidence-index cardinality assertion with content validation, resolve quota allowances through `allowancesRef`, and make the preservation property phase-aware without relaxing the runtime/infrastructure boundary.
+  - [x] 4.2 Collect authorized least-privilege read-only deployment evidence
+    - Use only authenticated list/control-plane/aggregate-metrics reads for Firebase project `memory-it-b2b35` and Cloudflare Worker `snapit-notify`; record credential scope limitations, commands, redacted results, and no-mutation proof.
+  - [x] 4.3 Reconcile deployment-sensitive models and reports
+    - Update active/dormant deployment rows, confirmed scenario selection, Task 3.25/3.26 verification outcomes, and the generated report from machine-readable evidence without changing application or infrastructure.
+  - [x] 4.4 Re-run all final checkpoint gates
+    - Run the exploration and preservation properties, validators, scenario/report recomputation, evidence/redaction checks, and boundary checks; stop on any unresolved mandatory gate.
+  - Confirm tasks 1–3.26 are complete and all required audit artifacts exist, validate, and reference the frozen snapshot.
+  - Confirm exploration and preservation properties pass; line, path, meter, and deployment conservation pass; current allowances are dated/sourced; low/expected/stress and deployment sensitivity totals recompute; all findings meet evidence standards; and the final report is generated from machine-readable records.
+  - Confirm only required `free-tier-usage-audit` workflow/audit artifacts changed, no production audit action was destructive or mutating, current Firebase Spark and Cloudflare Worker Free plans remain unchanged, and Cloudflare R2 remains deferred with no provisioning or implementation.
+  - If any gate fails or external evidence is unavailable, stop and ask the user rather than claiming completion.
+  - _Design Properties: 1, 2, 3, 4, 5, 6_
+  - _Requirements: 2.1–2.18, 3.1–3.14_

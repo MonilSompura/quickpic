@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug-only manifest overlay.
+
+  The main manifest sets android:usesCleartextTraffic="false" so the RELEASE
+  build ships with cleartext disabled (Req 17.4). Capacitor's local dev
+  live-reload talks to an http:// dev server, so this overlay re-enables
+  cleartext for debug builds only. It is not merged into release.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:usesCleartextTraffic="true"
+        tools:replace="android:usesCleartextTraffic" />
+</manifest>

@@ -1,0 +1,63 @@
+# ---------------------------------------------------------------------------
+# SnapIt — root ignore rules
+#
+# The project had no root .gitignore at all. That matters most for `.env`: the
+# Firebase configuration is supplied through build-time `VITE_FIREBASE_*`
+# variables, and `.env.example` tells you to copy it to `.env` — which would have
+# been committed on the first `git add`. `android/.gitignore` already covers the
+# release keystore; this covers everything at the repository root.
+# ---------------------------------------------------------------------------
+
+# Dependencies
+node_modules/
+functions/node_modules/
+
+# Build output
+dist/
+build/
+
+# Environment / secrets. `.env.example` is the tracked template and is negated.
+.env
+.env.*
+!.env.example
+
+# Firebase SERVICE ACCOUNT keys. Setting up the notification relay
+# (worker/README.md) involves downloading one of these, and the browser puts it in
+# ~/Downloads with a name like `myproject-firebase-adminsdk-a1b2c-0123456789.json` —
+# which is easy to drop into the project directory "just for a second". Unlike the
+# `VITE_FIREBASE_*` web config, this key is a real credential: it grants full
+# read/write over the database and the ability to push to every device in the project.
+# It belongs only in `wrangler secret put`.
+*-firebase-adminsdk-*.json
+service-account*.json
+serviceAccount*.json
+
+# Cloudflare Worker local state
+worker/node_modules/
+worker/.wrangler/
+
+# Firebase tooling artefacts
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+database-debug.log
+pubsub-debug.log
+
+# Test and tooling output
+coverage/
+android/widget-cache-test/out/
+*.log
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Kiro spec audit artefacts: generated snapshots (tens of MB) with local machine paths.
+.kiro/specs/*/audit/

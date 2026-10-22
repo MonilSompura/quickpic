@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Rounded, semi-opaque dark background for the SnapIt widget.
+  The fill is `ink-900` (#0A0A0A) at 80% alpha, matching the app's surface palette
+  in tailwind.config.js. Keep it in step with that palette.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#CC0A0A0A" />
+    <corners android:radius="16dp" />
+</shape>

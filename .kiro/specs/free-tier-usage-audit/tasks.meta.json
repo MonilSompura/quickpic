@@ -1,0 +1,631 @@
+{
+  "pbtResults": {
+    "1. Write the bug-condition exploration property test before executing the audit": {
+      "status": "passed",
+      "failingExample": "Expected failure observed: 4/4 properties failed only at expectedBehavior. Minimal counterexamples: (1) seed 11001 path 0:0 — ScopeUnit src/utils/firebaseService.js:916 omitted from scope disposition; (2) seed 11002 path 0 — worker/src/fcm.js:113 and Android packaged bundle line 167 unmapped, functions/index.js:46 unreachable, archive/detail/reconnect lifecycle unmeasured; (3) seed 11003 path 0 — Q-fcm-send-per-token has minimal two owners, formula lacks T_distinct/unit, finding lacks E2/E4; (4) seed 11004 path 0 — worker-only notification fan-out assumed without deployment evidence. Full record: .kiro/specs/free-tier-usage-audit/audit/exploration/bug-condition-counterexamples.json",
+      "lastRunTimestamp": 1788496830411
+    },
+    "2. Write preservation property tests before executing the audit": {
+      "status": "failed",
+      "failingExample": "Post-run counterexample: `.kiro/specs/free-tier-usage-audit/tasks.meta.json` changed after the mandatory PBT status update. Expected sha256 f83d13df208118ff3565b156c3423bdfa14f07c8d2ba888b2d01a978a7d5e5fc, size 9294; received sha256 e26ec61f8a4723f86aa66d20619ecde5c8fcda2c16ee76fd8cec37abf29d6d4f, size 9440. All non-spec hashes still matched; the first PBT run passed 9/9.",
+      "lastRunTimestamp": 1788497349490
+    },
+    "3.25 Verify the original bug-condition exploration test now passes": {
+      "status": "failed",
+      "failingExample": "Counterexamples for all four fixtures because the run from repository root loaded an incomplete audit state: LINE-firebaseService-fire-and-forget-publish; PATH-source-bundle-graph-lifecycle-conservation; METER-worker-fcm-send-duplicate-ownership; DEPLOYMENT-notification-fanout-assumed-exclusive. The shared unmet obligations were quota/formula/finding evidence and R2 deferral.",
+      "lastRunTimestamp": 1788860170229
+    },
+    "3.26 Verify preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1788860216052
+    }
+  },
+  "executionHistory": {
+    "1. Write the bug-condition exploration property test before executing the audit": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496292921
+      },
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496313843
+      },
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496885751
+      }
+    ],
+    "2. Write preservation property tests before executing the audit": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496292962
+      },
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496913791
+      }
+    ],
+    "3.1 Freeze the immutable audit snapshot and change boundary": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496292999
+      },
+      {
+        "executionId": "d526a186-452d-406a-a0e5-e29e3af2370d",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788497471085
+      },
+      {
+        "executionId": "e27d3a9a-2946-46ad-b0eb-10d5cf9fda28",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788502206749
+      }
+    ],
+    "3.2 Establish audit schemas, validators, identifiers, and redaction rules": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293029
+      },
+      {
+        "executionId": "e27d3a9a-2946-46ad-b0eb-10d5cf9fda28",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788502213022
+      },
+      {
+        "executionId": "bd0539d8-bc33-412f-bbb9-88c24199782c",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788505044039
+      }
+    ],
+    "3.3 Complete the authored-line and shipped-artifact scope manifest": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293072
+      },
+      {
+        "executionId": "bd0539d8-bc33-412f-bbb9-88c24199782c",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788505069248
+      },
+      {
+        "executionId": "bd0539d8-bc33-412f-bbb9-88c24199782c",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788505540147
+      }
+    ],
+    "3.4 Independently discover and reconcile every server sink in source and shipped bundles": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293111
+      },
+      {
+        "executionId": "bd0539d8-bc33-412f-bbb9-88c24199782c",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788505562220
+      },
+      {
+        "executionId": "0c1c5791-c12f-4bc8-8b10-a1310e77a144",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788506266591
+      },
+      {
+        "executionId": "0c1c5791-c12f-4bc8-8b10-a1310e77a144",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788510781723
+      }
+    ],
+    "3.5 Build the initial active-versus-dormant deployment and artifact matrix": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293143
+      },
+      {
+        "executionId": "0c1c5791-c12f-4bc8-8b10-a1310e77a144",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788510798964
+      },
+      {
+        "executionId": "0c1c5791-c12f-4bc8-8b10-a1310e77a144",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788513928729
+      }
+    ],
+    "3.6 Checkpoint - Validate the inventory foundation": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293179
+      },
+      {
+        "executionId": "0c1c5791-c12f-4bc8-8b10-a1310e77a144",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788513934417
+      },
+      {
+        "executionId": "0c1c5791-c12f-4bc8-8b10-a1310e77a144",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788515193438
+      }
+    ],
+    "3.7 Build the trigger-to-terminal call graph and initial quota-event ledger": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293220
+      },
+      {
+        "executionId": "0c1c5791-c12f-4bc8-8b10-a1310e77a144",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788515199247
+      },
+      {
+        "executionId": "d27e4ba3-cebd-4843-b211-ca77ad198a76",
+        "chatSessionId": "sess_ab6a2936-cd77-43fb-b149-008cda2d7909",
+        "timestamp": 1788591517990
+      }
+    ],
+    "3.8 Analyze authentication and FCM-token paths": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293259
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083174
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681100225
+      },
+      {
+        "executionId": "71f6ecc8-05b3-4462-9800-b6e00ea66c97",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681416912
+      }
+    ],
+    "3.9 Build and exercise the React listener lifecycle matrix": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293296
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083225
+      },
+      {
+        "executionId": "71f6ecc8-05b3-4462-9800-b6e00ea66c97",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681421015
+      }
+    ],
+    "3.10 Analyze foreground widget synchronization, concurrency, and local boundaries": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293335
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083269
+      },
+      {
+        "executionId": "71f6ecc8-05b3-4462-9800-b6e00ea66c97",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681425133
+      }
+    ],
+    "3.11 Analyze publish, timeout, retry, concurrency, pruning, and rollback": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293364
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083302
+      },
+      {
+        "executionId": "71f6ecc8-05b3-4462-9800-b6e00ea66c97",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681433068
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788706483134
+      }
+    ],
+    "3.12 Analyze archive, reaction, and full-image amplification": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293406
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083335
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705148838
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705164989
+      },
+      {
+        "executionId": "e48a52c7-0bca-46f6-abbd-ea91dea62ba6",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788757288275
+      }
+    ],
+    "3.13 Analyze Cloudflare Worker warm, cold, failure, and replay paths": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293457
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083382
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705148916
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788706493138
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788717646636
+      },
+      {
+        "executionId": "55a40e14-77b6-4722-a887-e822d0b09e08",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788755745401
+      }
+    ],
+    "3.14 Establish Firebase Function dormancy and notification deployment exclusivity": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293484
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083427
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705148953
+      },
+      {
+        "executionId": "e48a52c7-0bca-46f6-abbd-ea91dea62ba6",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788757293101
+      }
+    ],
+    "3.15 Analyze Android FCM zero-, one-, and three-attempt branches": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293522
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083494
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705148982
+      }
+    ],
+    "3.16 Account for Firestore security-rule dependent reads and denied operations": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293558
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083552
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149015
+      }
+    ],
+    "3.17 Measure base64 storage and transfer amplification": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293596
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083609
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149050
+      }
+    ],
+    "3.18 Build the cleanup and orphan ledger after domain traces complete": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293637
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083681
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149081
+      }
+    ],
+    "3.19 Serially merge domain evidence and reconcile graphs, matrices, and quota events": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293692
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083756
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149130
+      }
+    ],
+    "3.20 Checkpoint - Validate domain coverage before scenario modeling": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293718
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083812
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149172
+      }
+    ],
+    "3.21 Build low, expected, and stress quota formulas against current free-tier allowances": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293744
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083873
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149206
+      }
+    ],
+    "3.22 Classify all findings with evidence and bounded recommendations": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293775
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681083931
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149240
+      }
+    ],
+    "3.23 Perform independent completeness and preservation validation": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293814
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681084124
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149280
+      }
+    ],
+    "3.24 Generate the final evidence-backed audit report": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293842
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681084200
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149314
+      }
+    ],
+    "3.25 Verify the original bug-condition exploration test now passes": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293893
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681084300
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149354
+      }
+    ],
+    "3.26 Verify preservation tests still pass": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293925
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681084366
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149421
+      }
+    ],
+    "4. Final checkpoint - Ensure the audit is complete, reproducible, and change-free": [
+      {
+        "executionId": "265bcdc5-cbd5-443b-986e-7bb3876f7203",
+        "chatSessionId": "sess_3905e1b3-d376-4cf9-a38f-38da74b646f6",
+        "timestamp": 1788496293952
+      },
+      {
+        "executionId": "0aff76b2-aac9-4b45-a6b2-781ce3125b44",
+        "chatSessionId": "sess_c33aeda2-d7c0-4ab0-9c8c-535f85fb3ad5",
+        "timestamp": 1788681084410
+      },
+      {
+        "executionId": "e9017a6a-9e2c-4ac3-8123-3763d75cf6a9",
+        "chatSessionId": "sess_3e29ccf9-2931-489c-9b9b-4ff16f2824a9",
+        "timestamp": 1788705149464
+      },
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788840664053
+      },
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788840675456
+      }
+    ],
+    "4.1 Correct stale validation and final-phase preservation harness assumptions": [
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788846919957
+      },
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788846928590
+      },
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788847310655
+      }
+    ],
+    "4.2 Collect authorized least-privilege read-only deployment evidence": [
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788846920032
+      },
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788847330893
+      },
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788847752276
+      }
+    ],
+    "4.3 Reconcile deployment-sensitive models and reports": [
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788846920073
+      },
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788847782427
+      },
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788860073266
+      }
+    ],
+    "4.4 Re-run all final checkpoint gates": [
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788846920116
+      },
+      {
+        "executionId": "39137b13-c52c-4973-9372-980a9c8c60f5",
+        "chatSessionId": "sess_f622988b-cd9b-4909-b625-c5e27adab57a",
+        "timestamp": 1788860087173
+      }
+    ]
+  }
+}

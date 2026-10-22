@@ -1,0 +1,135 @@
+apply plugin: 'com.android.application'
+
+// Release signing is sourced from android/keystore.properties, which is NOT
+// checked into version control (see android/.gitignore). A template with the
+// expected keys lives at android/keystore.properties.example. The real
+// keystore stays on the release machine only.
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+def hasKeystoreProperties = keystorePropertiesFile.exists()
+if (hasKeystoreProperties) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+// Required keys the release signing config depends on.
+def requiredSigningKeys = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword']
+
+// versionCode = whole minutes since 2026-01-01T00:00Z at build time: monotonic
+// across builds, needs no counter file, and fits an int for ~4,000 years. Always
+// above 1, the first published code. A later build signed with the same key
+// installs over an earlier one and keeps the app's data.
+def versionEpochMs = java.time.Instant.parse("2026-01-01T00:00:00Z").toEpochMilli()
+def autoVersionCode = Math.max(2, (int) ((System.currentTimeMillis() - versionEpochMs).intdiv(60000L)))
+
+android {
+    namespace = "com.snapit.widget"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.snapit.widget"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode autoVersionCode
+        versionName "1.1.${autoVersionCode}"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            // Populated only when keystore.properties is present. When it is
+            // absent the config is left empty and the release build is failed
+            // fast by the taskGraph guard below, so an unsigned release artifact
+            // is never produced (Req 17.7).
+            if (hasKeystoreProperties) {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+// Fail any release build without a valid signing configuration BEFORE Gradle
+// can produce an artifact, and emit an error naming the problem (Req 17.7).
+gradle.taskGraph.whenReady { graph ->
+    def buildingRelease = graph.allTasks.any { task ->
+        task.name.toLowerCase().contains("release") &&
+                (task.name.startsWith("assemble") || task.name.startsWith("bundle") ||
+                        task.name.startsWith("package"))
+    }
+    if (!buildingRelease) {
+        return
+    }
+    if (!hasKeystoreProperties) {
+        throw new GradleException("Invalid signing configuration: android/keystore.properties " +
+                "not found. Copy android/keystore.properties.example, fill in the release " +
+                "keystore details, and retry. Refusing to produce an unsigned release artifact.")
+    }
+    requiredSigningKeys.each { key ->
+        def value = keystoreProperties[key]
+        if (value == null || value.toString().trim().isEmpty()) {
+            throw new GradleException("Invalid signing configuration: android/keystore.properties " +
+                    "is missing required key '${key}'. Refusing to produce an unsigned release artifact.")
+        }
+    }
+    def storeFile = file(keystoreProperties['storeFile'])
+    if (!storeFile.exists()) {
+        throw new GradleException("Invalid signing configuration: keystore file '" +
+                "${storeFile}' referenced by android/keystore.properties does not exist. " +
+                "Refusing to produce an unsigned release artifact.")
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+
+    // Firebase Cloud Messaging for the native home screen widget push path.
+    // The BoM pins compatible Firebase library versions, so firebase-messaging
+    // is declared without an explicit version. Messaging only functions once a
+    // google-services.json is present (the plugin below applies conditionally),
+    // but declaring the dependency keeps the build ready for that step.
+    implementation platform("com.google.firebase:firebase-bom:33.5.1")
+    implementation "com.google.firebase:firebase-messaging"
+
+    // WorkManager periodic poll — the documented no-Blaze fallback that refreshes
+    // the home screen widget when FCM push (Blaze plan) is unavailable (Req 16.7).
+    implementation "androidx.work:work-runtime:$androidxWorkVersion"
+
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

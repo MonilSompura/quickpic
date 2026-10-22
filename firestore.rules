@@ -1,0 +1,478 @@
+rules_version = '2';
+
+// SnapIt membership-scoped Firestore security rules.
+//
+// These rules are the server-side authorization boundary (the structural fix
+// for the previously-unauthenticated backend). Membership is defined by the
+// `memberIds` array on a circle document: a uid is a member of a circle
+// exactly when it appears in that circle's `memberIds`. Snaps and snap images
+// carry a `circleId` so membership can be resolved without trusting the client.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- helpers -------------------------------------------------------
+
+    // A request is authenticated when it carries a Firebase Auth uid.
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    // A circle pairs exactly two people. This is enforced HERE, server-side,
+    // and not only in the client. Previously the cap lived solely in
+    // `joinCircleByCode`, which checked the member count AFTER the append had
+    // already been committed — so a direct API call could append itself to any
+    // circle whose 6-character invite code it knew and then read every snap in
+    // that circle forever. Circles cannot be deleted, and the only shrink the
+    // update rule allows is a sole member leaving, so a member of a two-person
+    // circle cannot be removed.
+    function maxCircleMembers() {
+      return 2;
+    }
+
+    // The `memberIds` array of a given circle.
+    //
+    // Deliberately ONE `get()` (the previous version paired an `exists()` with
+    // a `get()`, doubling the document-access calls on the hottest read path —
+    // Firestore caps these at 10 per single-document request and 20 per query,
+    // and every call is billed as a read). When the circle does not exist,
+    // `get()` returns null and dereferencing `.data` raises an evaluation
+    // error, which Firestore treats as a denial. That is exactly the desired
+    // outcome, so the missing-document case needs no explicit branch.
+    function circleMemberIds(cid) {
+      return get(/databases/$(database)/documents/circles/$(cid)).data.memberIds;
+    }
+
+    // True exactly when the signed-in caller is a member of circle `cid`,
+    // i.e. their uid is present in that circle's `memberIds` array.
+    function isCircleMember(cid) {
+      return isSignedIn()
+        && cid != null
+        && request.auth.uid in circleMemberIds(cid);
+    }
+
+    // True when snap `sid` was sent by SOMEONE ELSE.
+    //
+    // Reactions are feedback from the recipient, so you cannot react to your own
+    // photo. Enforced here rather than only in the UI: hiding the buttons stops the
+    // app from offering it, but nothing would stop a direct API call.
+    //
+    // Costs one document access on a reaction write. Reactions are infrequent
+    // compared with reads, so this is the cheap place to spend it.
+    function isNotOwnSnap(sid) {
+      return get(/databases/$(database)/documents/snaps/$(sid)).data.senderId
+        != request.auth.uid;
+    }
+
+    // The circle snap `sid` belongs to. A reaction or image doc must carry this
+    // circleId, so membership of some other circle cannot be used to attach
+    // documents to a snap the caller cannot see. A missing snap fails the
+    // dereference, which denies. Repeated `get()`s of one document count as a
+    // single access, so this adds nothing alongside `isNotOwnSnap`.
+    function snapCircleId(sid) {
+      return get(/databases/$(database)/documents/snaps/$(sid)).data.circleId;
+    }
+
+    // The metadata of love note `nid`.
+    function loveNote(nid) {
+      return get(/databases/$(database)/documents/loveNotes/$(nid)).data;
+    }
+
+    // True when note `nid`'s BODY may be released to the caller.
+    //
+    // This function is the entire enforcement of the "locked until" feature. The
+    // words of a locked surprise live in `loveNoteBodies/{nid}`, and this is the
+    // only gate in front of them — so a locked note is not merely hidden by the
+    // UI, it is never sent to the device. That distinction is the whole point:
+    // hiding it client-side would leave it readable in a network trace.
+    //
+    // Three ways to qualify:
+    //   1. You wrote it. The author can always re-read their own words, including
+    //      before the unlock date — they need to be able to check what they left.
+    //   2. It is addressed to you, is not cancelled, and is not a locked kind.
+    //   3. It is addressed to you, is not cancelled, and its moment has arrived.
+    //
+    // `request.time` is the server's clock, not the client's, so moving a device's
+    // date forward does not open a locked note early.
+    //
+    // A null `unlockAt` on a locked note fails the comparison and therefore stays
+    // shut: failing closed is the only safe direction for a rule guarding a secret.
+    function isNoteBodyReleasable(nid) {
+      let note = loveNote(nid);
+      return isCircleMember(note.circleId)
+        && (
+          note.authorId == request.auth.uid
+          || (
+            note.recipientId == request.auth.uid
+            && note.cancelled != true
+            && (
+              note.kind != 'locked'
+              || (note.unlockAt != null && note.unlockAt <= request.time)
+            )
+          )
+        );
+    }
+
+    // True when the caller wrote note `nid`. Used on body writes, which only the
+    // author performs.
+    function isNoteAuthor(nid) {
+      return loveNote(nid).authorId == request.auth.uid;
+    }
+
+    // ---- users ---------------------------------------------------------
+    // A user can only read and write their own profile document.
+    match /users/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // ---- circles -------------------------------------------------------
+    match /circles/{cid} {
+      // Only members may read a circle.
+      allow read: if isSignedIn()
+        && request.auth.uid in resource.data.memberIds;
+
+      // A new circle contains exactly its creator. Requiring the singleton list
+      // (rather than merely "the creator is somewhere in the list") stops a
+      // client from pre-seeding a circle with someone else's uid, which would
+      // grant that uid read access to every snap without their involvement.
+      allow create: if isSignedIn()
+        && request.resource.data.memberIds == [request.auth.uid];
+
+      // Joining and leaving are rules-checked updates. Only `memberIds` may
+      // change, and the result must be one of exactly three shapes:
+      //
+      //  1. UNCHANGED, when the caller is already a member. `joinCircleByCode`
+      //     uses `arrayUnion`, which is a no-op for a uid already present, so
+      //     the resulting list equals the original. The previous rule required
+      //     the list to grow by the caller unconditionally, which meant a user
+      //     entering their OWN invite code got a bare PERMISSION_DENIED that
+      //     read as though the code were invalid. Permitting the no-op makes
+      //     the join idempotent, matching `arrayUnion`'s own semantics.
+      //
+      //  2. GROWN BY EXACTLY THE CALLER, and only while the circle has room and
+      //     still has a member. An emptied circle cannot be joined, so nobody
+      //     can enter it and read the snaps left behind.
+      //
+      //  3. EMPTIED BY ITS SOLE MEMBER, so someone alone in a circle can leave
+      //     it to join another. The emptied circle stays as an unreadable,
+      //     unjoinable document; its id cannot be re-created because it exists.
+      //
+      //     Every other resulting list (removing a member of a two-person
+      //     circle, adding someone else, reordering, or exceeding the cap) is
+      //     denied.
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+        && (
+          (
+            // 1. Idempotent no-op re-join by an existing member.
+            request.auth.uid in resource.data.memberIds
+            && request.resource.data.memberIds == resource.data.memberIds
+          )
+          || (
+            // 2. Append exactly the caller, subject to the capacity cap.
+            resource.data.memberIds.size() > 0
+            && request.resource.data.memberIds == resource.data.memberIds.concat([request.auth.uid])
+            && request.resource.data.memberIds.size() <= maxCircleMembers()
+          )
+          || (
+            // 3. The sole member leaves.
+            resource.data.memberIds == [request.auth.uid]
+            && request.resource.data.memberIds == []
+          )
+        );
+
+      // Circles are not deleted through the client.
+      allow delete: if false;
+    }
+
+    // ---- snaps ---------------------------------------------------------
+    match /snaps/{sid} {
+      // Only members of the snap's circle may read it.
+      //
+      // The `resource == null` branch is REQUIRED, not a loosening. Firestore
+      // evaluates a read of a non-existent document with `resource` set to null,
+      // so `resource.data.circleId` raises a null-dereference error, which
+      // Firestore surfaces to the client as `permission-denied`. Without this
+      // branch, the ordinary `getDoc(...)` then `.exists()` pattern throws
+      // instead of returning an empty snapshot — which broke `loadFullImage`'s
+      // missing-image fallback (Requirement 4.6), the very case it exists for.
+      //
+      // Nothing is disclosed: a document that does not exist has no data. The
+      // only observable is existence, and snap ids are unguessable 20-character
+      // Firestore auto-ids. (Contrast `circles`, whose id IS the short invite
+      // code — existence there IS sensitive, so that rule stays strict.)
+      // `isSignedIn()` is asserted OUTSIDE the branch: the null case must still
+      // require a session, or an anonymous caller could probe snap ids
+      // (Requirement 6.8 denies all unauthenticated access).
+      allow read: if isSignedIn()
+        && (resource == null || isCircleMember(resource.data.circleId));
+
+      // A create must carry the caller's own uid as `senderId` (a sender
+      // cannot be forged, regardless of membership) AND the caller must be a
+      // member of the target circle.
+      allow create: if isSignedIn()
+        && request.resource.data.senderId == request.auth.uid
+        && isCircleMember(request.resource.data.circleId);
+
+      // Snaps are immutable once written.
+      allow update: if false;
+
+      // Members may delete (supports quota pruning). Deleting a document that is
+      // already gone is a no-op with nothing to disclose, so it is permitted
+      // rather than raising a null-dereference error — pruning routinely races
+      // against an already-removed pair.
+      allow delete: if isSignedIn()
+        && (resource == null || isCircleMember(resource.data.circleId));
+    }
+
+    // ---- snapReactions -------------------------------------------------
+    //
+    // One document per snap, sharing the snap's id, holding a `reactions` map of
+    // `uid -> emoji`. A separate collection rather than a field on the snap
+    // because snaps are immutable (`allow update: if false` above) — reactions
+    // arrive after the fact, from the OTHER person, so they cannot live on a
+    // document nobody is allowed to change.
+    //
+    // A map keyed by uid means each person has exactly one reaction per snap,
+    // replacing it is a single write, and removing it is a single field delete.
+    match /snapReactions/{sid} {
+      // Members of the snap's circle may read. The `resource == null` branch
+      // mirrors `snaps`: most snaps have no reactions yet, so reading a
+      // non-existent document is the common case and must return an empty
+      // snapshot rather than a permission error.
+      allow read: if isSignedIn()
+        && (resource == null || isCircleMember(resource.data.circleId));
+
+      // The first reaction creates the document, carries its snap's circleId,
+      // and may only contain the caller's own reaction.
+      allow create: if isCircleMember(request.resource.data.circleId)
+        && request.resource.data.circleId == snapCircleId(sid)
+        && request.resource.data.reactions.keys().hasOnly([request.auth.uid])
+        && isNotOwnSnap(sid);
+
+      // Subsequent reactions patch the map. The caller may add, change, or remove
+      // ONLY their own key: `circleId` is pinned, no other top-level field may
+      // move, and the map diff must touch nothing but the caller's uid. So one
+      // partner cannot alter, forge, or delete the other's reaction.
+      allow update: if isCircleMember(resource.data.circleId)
+        && request.resource.data.circleId == resource.data.circleId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+        && request.resource.data.reactions
+             .diff(resource.data.reactions)
+             .affectedKeys().hasOnly([request.auth.uid])
+        && isNotOwnSnap(sid);
+
+      // Deleted alongside the snap when retention pruning runs.
+      allow delete: if isSignedIn()
+        && (resource == null || isCircleMember(resource.data.circleId));
+    }
+
+    // ---- snapImages ----------------------------------------------------
+    match /snapImages/{sid} {
+      // Only members of the image's circle may read or delete it. See the
+      // `snaps` read rule above for why the `resource == null` branch is
+      // required; this collection is keyed by the same unguessable snap id.
+      allow read, delete: if isSignedIn()
+        && (resource == null || isCircleMember(resource.data.circleId));
+
+      // Only members of the snap's circle may create the full-image doc, and it
+      // must carry that circleId.
+      allow create: if isCircleMember(request.resource.data.circleId)
+        && request.resource.data.circleId == snapCircleId(sid);
+
+      // Snap images are immutable once written.
+      allow update: if false;
+    }
+
+    // ---- loveNotes -----------------------------------------------------
+    //
+    // A note's METADATA: who it is for, what kind it is, and when it opens. No
+    // words — those are in `loveNoteBodies` behind the time gate.
+    //
+    // Metadata is readable by both partners on purpose. The recipient of a locked
+    // surprise is MEANT to see that something is waiting and when it opens; that
+    // anticipation is the feature. Nothing disclosed here is the secret.
+    match /loveNotes/{nid} {
+      allow read: if isSignedIn()
+        && (resource == null || isCircleMember(resource.data.circleId));
+
+      // A note is written BY the caller FOR someone else. Requiring
+      // `authorId == uid` stops a note being attributed to the partner, and
+      // requiring a different recipient stops a self-addressed note, which would
+      // let someone stage a "surprise" from themselves.
+      //
+      // `unlockNotifiedAt` is written only by the notification relay's service
+      // account (which bypasses these rules) once it has announced the unlock. A
+      // client may not pre-set it, which would suppress that announcement.
+      //
+      // `unlockDay` is optional; see `isValidUnlockDay`.
+      allow create: if isSignedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.recipientId != request.auth.uid
+        && isCircleMember(request.resource.data.circleId)
+        && request.resource.data.cancelled == false
+        && !('unlockNotifiedAt' in request.resource.data)
+        && isValidUnlockDay(request.resource.data);
+
+      // Only the author, and only to cancel. Pinning `affectedKeys` to `cancelled`
+      // is what stops a recipient rewriting `unlockAt` to today and opening their
+      // own present early — the obvious attack on this feature, and one the client
+      // UI alone could not prevent. It also means no client can set or clear
+      // `unlockNotifiedAt`, while a cancel of an already-announced note still works,
+      // and `unlockDay` is as immutable as `unlockAt`.
+      allow update: if isSignedIn()
+        && resource.data.authorId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cancelled']);
+
+      allow delete: if isSignedIn()
+        && (resource == null || resource.data.authorId == request.auth.uid);
+    }
+
+    // A note's `unlockDay` is the calendar day the author picked (`YYYY-MM-DD`),
+    // which the notification relay prints as-is. It is display-only: the lock is
+    // `unlockAt`. Absent or null on any note; a `YYYY-MM-DD` string only on a
+    // locked one.
+    function isValidUnlockDay(data) {
+      return !('unlockDay' in data)
+        || data.unlockDay == null
+        || (
+          data.kind == 'locked'
+          && data.unlockDay is string
+          && data.unlockDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        );
+    }
+
+    // ---- loveNoteBodies ------------------------------------------------
+    //
+    // The words. Same document id as the note. `isNoteBodyReleasable` is the lock.
+    match /loveNoteBodies/{nid} {
+      allow read: if isSignedIn()
+        && (resource == null || isNoteBodyReleasable(nid));
+
+      // The metadata document is written first (see `createLoveNote`), so it exists
+      // by the time this rule reads it. A body with no metadata is unreadable by
+      // anyone, which is the safe direction for a half-completed write.
+      allow create: if isSignedIn()
+        && isCircleMember(request.resource.data.circleId)
+        && isNoteAuthor(nid);
+
+      // Immutable. A note that could be edited after delivery is not a note that
+      // was left for you — and an editable body would let an author swap the words
+      // after the recipient had already been told what was waiting.
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && (resource == null || isNoteAuthor(nid));
+    }
+
+    // ---- memories ------------------------------------------------------
+    //
+    // A story attached to a shared photo, optionally carrying an authored quiz.
+    // Both partners may read these; each may create their own, and only a memory's
+    // author (`authorId`) may delete it.
+    //
+    // Immutable once written, matching `snaps`. Editing is a delete-and-recreate,
+    // which keeps this rule small and means there is no partial-update surface.
+    // Memories are not part of retention pruning, so no member-delete is needed.
+    match /memories/{mid} {
+      allow read: if isSignedIn()
+        && (resource == null || isCircleMember(resource.data.circleId));
+
+      allow create: if isSignedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && isCircleMember(request.resource.data.circleId);
+
+      allow update: if false;
+
+      // Only the author removes a memory. Deleting one that is already gone is a
+      // no-op with nothing to disclose.
+      allow delete: if isSignedIn()
+        && (resource == null || resource.data.authorId == request.auth.uid);
+    }
+
+    // ---- sweetMessages -------------------------------------------------
+    //
+    // A short line one partner writes for the other, shown in their automatic
+    // surprise. Only the author and the recipient may read it, and only the
+    // author may write it.
+    match /sweetMessages/{mid} {
+      // The reader must be a member of the line's circle and be its author or
+      // its recipient. Both list queries (`authorId ==` and `recipientId ==`,
+      // each with `circleId ==`) satisfy this, so no other member's lines can be
+      // listed.
+      allow read: if isSignedIn()
+        && (
+          resource == null
+          || (
+            (resource.data.authorId == request.auth.uid
+              || resource.data.recipientId == request.auth.uid)
+            && isCircleMember(resource.data.circleId)
+          )
+        );
+      // Exactly the allowed fields, written by the caller as author, for the
+      // OTHER member of a circle they belong to, with server timestamps.
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(
+             ['circleId', 'authorId', 'recipientId', 'category', 'text', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasAll(
+             ['circleId', 'authorId', 'recipientId', 'category', 'text', 'createdAt', 'updatedAt'])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.recipientId is string
+        && request.resource.data.recipientId != request.auth.uid
+        && isCircleMember(request.resource.data.circleId)
+        && request.resource.data.recipientId in circleMemberIds(request.resource.data.circleId)
+        && isValidSweetLine(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      // The author edits the text and category only; everything identifying the
+      // line (circle, author, recipient, createdAt) is immutable.
+      allow update: if isSignedIn()
+        && resource.data.authorId == request.auth.uid
+        && isCircleMember(resource.data.circleId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['category', 'text', 'updatedAt'])
+        && isValidSweetLine(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isSignedIn()
+        && (resource == null || resource.data.authorId == request.auth.uid);
+    }
+    // A line's category and text: one of the two categories, and 1–120
+    // characters with no leading or trailing whitespace.
+    function isValidSweetLine(data) {
+      return data.category in ['cute', 'motivational']
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 120
+        && data.text.trim() == data.text;
+    }
+    // ---- sweetMessageSettings -------------------------------------------
+    //
+    // Per-circle list of built-in sweet-message ids left out of the rotation.
+    // Any member may read and write it.
+    match /sweetMessageSettings/{cid} {
+      allow read: if isCircleMember(cid);
+      allow create, update: if isCircleMember(cid)
+        && request.resource.data.keys().hasOnly(['hiddenBuiltinIds'])
+        && isValidHiddenBuiltinIds(request.resource.data.hiddenBuiltinIds);
+      allow delete: if false;
+    }
+    // A list of distinct built-in ids (`cute-01`, `motivational-123`). The cap
+    // is the most ids the format allows (two categories, four digits); the
+    // client caps it at the actual number of built-in lines.
+    function isValidHiddenBuiltinIds(ids) {
+      return ids is list
+        && ids.size() <= 19998
+        && ids.toSet().size() == ids.size()
+        && (
+          ids.size() == 0
+          || (
+            // Splitting the joined list back must give the same count, so no
+            // single element can smuggle in a comma.
+            ids.join(',').split(',').size() == ids.size()
+            && ids.join(',').matches('^(cute|motivational)-[0-9]{2,4}(,(cute|motivational)-[0-9]{2,4})*$')
+          )
+        );
+    }
+    // Everything else is denied by default (including all unauthenticated
+    // access, since no rule above matches without a signed-in uid).
+  }
+}

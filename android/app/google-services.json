@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "11798454740",
+    "project_id": "memory-it-b2b35",
+    "storage_bucket": "memory-it-b2b35.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:11798454740:android:8e2363d79f79df02723641",
+        "android_client_info": {
+          "package_name": "com.snapit.widget"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "11798454740-5f3bb0me8tmp0auh6jm9j14sv6q7bk7c.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.snapit.widget",
+            "certificate_hash": "bc5c045cb7c028ebba49c95095060f90eb0fd51b"
+          }
+        },
+        {
+          "client_id": "11798454740-bgs4hfqaslk018evlqfr3dm2t14t283d.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBu9QrVLyLNXM9mzrPxAgfDVPMxR04ulz8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "11798454740-bgs4hfqaslk018evlqfr3dm2t14t283d.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

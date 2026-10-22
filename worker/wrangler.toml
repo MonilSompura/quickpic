@@ -1,0 +1,72 @@
+#
+# Cloudflare Worker config for the SnapIt notification relay.
+#
+# Deploy with:   cd worker && npx wrangler deploy
+#
+# Secrets, set with `npx wrangler secret put <NAME>` (see README.md):
+#   SERVICE_ACCOUNT_JSON  required, before the first deploy
+#   ALLOWED_EMAILS        optional allowlist (see the note above `[vars]`)
+#
+# SERVICE_ACCOUNT_JSON is genuinely secret: it grants the holder the ability to read the
+# whole database and push to every device in the project, so it must never live in this
+# file.
+#
+# NOTE ON ORDERING: every top-level setting below must stay ABOVE the `[vars]` table at
+# the end of this file. In TOML, a key after a table header belongs to that table — so a
+# `preview_urls = false` written below `[vars]` silently becomes an application variable
+# named `preview_urls` and the Cloudflare setting is never applied. Wrangler reports this
+# plainly on deploy (`env.preview_urls (false)  Environment Variable`), which is worth
+# glancing at after any change here.
+#
+name = "snapit-notify"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# The app needs a reachable URL, so the workers.dev hostname stays enabled. Set this
+# false and attach a custom domain if you would rather not use it.
+workers_dev = true
+
+# No Preview URLs. Every deployment would otherwise get its own public hostname, which
+# for an endpoint that accepts credentials is extra attack surface for no benefit — there
+# is nothing to preview in a JSON API with no UI.
+preview_urls = false
+
+# `nodejs_compat` is deliberately NOT enabled. Everything here runs on the standard
+# Web Crypto and fetch APIs, so the Worker needs no Node polyfills — which keeps the
+# bundle small and the cold start fast.
+
+# Cron trigger for the locked-note unlock sweep (`scheduled` in src/index.js). Every
+# 15 minutes, so a note is announced at most ~15 minutes after it opens. A table, so
+# it sits after every top-level key and before `[vars]`.
+[triggers]
+crons = ["*/15 * * * *"]
+# Per-uid request budget, checked before any Firestore read (`guard.js`). Keep
+# `limit`/`period` in step with RATE_LIMIT / RATE_LIMIT_PERIOD_MS there; without this
+# binding the Worker falls back to a per-isolate in-memory limiter of the same size.
+# `namespace_id` is any positive integer, unique among rate limiters in the account.
+[[ratelimits]]
+name = "NOTIFY_RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
+# The Firebase project id is NOT a secret and is deliberately in plain config.
+#
+# It already ships inside the app as `VITE_FIREBASE_PROJECT_ID` — readable in devtools
+# and by unpacking the APK — so hiding it here would protect nothing. It was briefly a
+# `wrangler secret`, which achieved only one thing: when the value failed to register at
+# the interactive prompt, the Worker deployed successfully and then returned
+# "FIREBASE_PROJECT_ID is not set" on every request, while `wrangler secret list` happily
+# showed the name. In config the value is visible, reviewable, and deploys atomically
+# with the code that reads it.
+#
+# Keep this table LAST — see the ordering note at the top.
+#
+# ALLOWED_EMAILS is a secret, not a var, so account emails never live in this file.
+# It is a comma-separated list compared case-insensitively against the ID token's
+# `email` claim; everyone else gets 403 before any Firestore read. Unset or empty
+# allows every signed-in account. Set it, then deploy:
+#   npx wrangler secret put ALLOWED_EMAILS    # e.g. you@example.com,partner@example.com
+#   npx wrangler deploy
+# A var and a secret cannot share a name, so do not add ALLOWED_EMAILS under [vars].
+[vars]
+FIREBASE_PROJECT_ID = "memory-it-b2b35"
