@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import Avatar from './Avatar';
+import PrivacyPolicyLink from './PrivacyPolicyLink';
 import { Button, IconButton, Sheet } from './ui';
 import {
   getNotificationStatus,
@@ -20,7 +21,8 @@ import {
 
 /**
  * ProfileMenuPanel — the dropdown body behind the header avatar: who you are
- * signed in as, your circle and invite code, notification status, and sign-out.
+ * signed in as, your circle and invite code, notification status, the privacy
+ * policy link, and sign-out.
  *
  * Loaded on demand by `ProfileMenu` and mounted only while the menu is open.
  * Renders a `Sheet anchor="top-end"` dropdown under `anchorRef`.
@@ -217,6 +219,10 @@ export default function ProfileMenuPanel({
               </span>
             </span>
           </Button>
+        </div>
+
+        <div className="flex justify-center">
+          <PrivacyPolicyLink />
         </div>
 
         <Button

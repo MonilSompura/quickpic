@@ -11,6 +11,8 @@ import {
   authorizeNote,
   authorizeMemory,
   resolveEvent,
+  normalizeEmoji,
+  REACTION_EMOJIS,
   FALLBACK_NAME,
   MAX_NAME_LENGTH,
 } from './events.js';
@@ -173,6 +175,21 @@ describe('authorizeReaction', () => {
       recipients: ['alice'],
       emoji: '❤️',
     });
+  });
+
+  it.each([
+    ['bare U+2764', '\u2764'],
+    ['U+2764 U+FE0F', '\u2764\uFE0F'],
+    ['a stray U+FE0F after 🔥', '🔥\uFE0F'],
+  ])('accepts %s, announcing the canonical emoji', (_label, stored) => {
+    const decision = authorizeReaction(SNAP, CIRCLE, reacted(stored), 'bob');
+    expect(decision.status).toBe('send');
+    expect(REACTION_EMOJIS).toContain(decision.emoji);
+    expect(normalizeEmoji(decision.emoji)).toBe(normalizeEmoji(stored));
+  });
+
+  it.each(['\uFE0F', '❤❤', '♥'])('still denies %j', (stored) => {
+    expect(authorizeReaction(SNAP, CIRCLE, reacted(stored), 'bob').status).toBe('deny');
   });
 
   it('sends nothing when the reaction has been removed', () => {

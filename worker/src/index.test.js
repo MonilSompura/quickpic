@@ -96,9 +96,17 @@ beforeEach(() => {
     'memories/m1': { authorId: 'alice', circleId: 'c1', quiz: null },
   };
   installFetch();
+  vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
+
+/** Every log line the worker wrote, parsed, whichever console level it used. */
+function logLines() {
+  return [console.log, console.warn, console.error]
+    .flatMap((spy) => spy.mock.calls)
+    .map((args) => JSON.parse(args[0]));
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -265,6 +273,119 @@ describe('worker.fetch gates before Firestore', () => {
     const retry = await post({ type: 'memory', id: 'm1' }, 'alice');
     expect(retry.status).toBe(200);
     expect(await retry.json()).toMatchObject({ sent: 1 });
+  });
+});
+
+// The production documents behind a reaction push that never arrived: the reactor's
+// emoji is stored as bare U+2764, with no U+FE0F variation selector.
+describe('worker.fetch, reaction incident data', () => {
+  const SENDER = 'AniejWsenderuid0000000000001';
+  const REACTOR = 'sE1A0greactoruid000000000002';
+  const SNAP_ID = 'v4eh00NpSnapId00000001';
+  const ALLOWLIST = { ...ENV, ALLOWED_EMAILS: `${SENDER}@example.com, ${REACTOR.toUpperCase()}@EXAMPLE.COM` };
+
+  beforeEach(() => {
+    store[`circles/IPROOG`] = { memberIds: [SENDER, REACTOR] };
+    store[`users/${SENDER}`] = { name: 'Monil', fcmTokens: ['sender-token-secret'] };
+    store[`users/${REACTOR}`] = { name: 'Anisha', fcmTokens: [] };
+    store[`snaps/${SNAP_ID}`] = { senderId: SENDER, circleId: 'IPROOG', senderName: 'Monil' };
+    store[`snapReactions/${SNAP_ID}`] = {
+      reactions: { [REACTOR]: '\u2764' },
+      snapId: SNAP_ID,
+      circleId: 'IPROOG',
+    };
+  });
+
+  it.each([
+    ['bare U+2764', '\u2764'],
+    ['U+2764 U+FE0F', '\u2764\uFE0F'],
+  ])('pushes a %s heart to the photo sender', async (_label, stored) => {
+    store[`snapReactions/${SNAP_ID}`].reactions[REACTOR] = stored;
+
+    const response = await post({ type: 'reaction', id: SNAP_ID }, REACTOR, ALLOWLIST);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, sent: 1, failed: 0 });
+    expect(fcmMessages).toHaveLength(1);
+    expect(fcmMessages[0].token).toBe('sender-token-secret');
+    // The canonical emoji from REACTION_EMOJIS, whichever form was stored.
+    expect(fcmMessages[0].data).toEqual({
+      type: 'reaction',
+      eventId: SNAP_ID,
+      title: 'Anisha reacted \u2764\uFE0F to your photo',
+      body: '',
+    });
+  });
+
+  it('writes one structured line with short ids and no token or email', async () => {
+    await post({ type: 'reaction', id: SNAP_ID }, REACTOR, ALLOWLIST);
+
+    const lines = logLines();
+    expect(lines).toEqual([
+      {
+        msg: 'notify',
+        type: 'reaction',
+        outcome: 'sent',
+        caller: 'sE1A0g',
+        id: 'v4eh00',
+        recipients: ['AniejW'],
+        sent: 1,
+        failed: 0,
+        status: 200,
+      },
+    ]);
+    const raw = JSON.stringify(lines);
+    expect(raw).not.toContain('sender-token-secret');
+    expect(raw).not.toContain('@');
+    expect(raw).not.toContain(REACTOR);
+    expect(raw).not.toContain(SENDER);
+  });
+
+  it.each([
+    [
+      'a refused reaction, with the reason',
+      () => {
+        store[`snapReactions/${SNAP_ID}`].reactions[REACTOR] = '💩';
+      },
+      { outcome: 'refused', reason: 'Unsupported reaction', status: 403 },
+    ],
+    [
+      'a recipient with no tokens',
+      () => {
+        store[`users/${SENDER}`].fcmTokens = [];
+      },
+      { outcome: 'no_tokens', reason: 'no registered devices', sent: 0, status: 200 },
+    ],
+    [
+      'an FCM failure, with its code',
+      () => {
+        deadTokens.add('sender-token-secret');
+      },
+      { outcome: 'fcm_failed', sent: 0, failed: 1, fcmErrors: ['HTTP_404:404'], status: 502 },
+    ],
+  ])('logs %s', async (_label, arrange, expected) => {
+    arrange();
+    await post({ type: 'reaction', id: SNAP_ID }, REACTOR, ALLOWLIST);
+    const lines = logLines();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ type: 'reaction', caller: 'sE1A0g', ...expected });
+    expect(JSON.stringify(lines)).not.toContain('sender-token-secret');
+  });
+
+  it('logs an allowlist refusal and a duplicate without an email', async () => {
+    await post({ type: 'reaction', id: SNAP_ID }, REACTOR, { ...ENV, ALLOWED_EMAILS: 'x@example.com' });
+    await post({ type: 'reaction', id: SNAP_ID }, REACTOR, ALLOWLIST);
+    await post({ type: 'reaction', id: SNAP_ID }, REACTOR, ALLOWLIST);
+
+    const lines = logLines().map(({ outcome, reason }) => ({ outcome, reason }));
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        { outcome: 'refused', reason: 'email not in ALLOWED_EMAILS' },
+        { outcome: 'sent', reason: undefined },
+        { outcome: 'duplicate', reason: undefined },
+      ])
+    );
+    expect(JSON.stringify(logLines())).not.toContain('@');
   });
 });
 

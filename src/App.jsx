@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import CameraSnap from './components/CameraSnap';
 import ProfileMenu from './components/ProfileMenu';
+import PrivacyPolicyLink from './components/PrivacyPolicyLink';
 import { importAuthModal, importSurpriseOverlay, importProfileMenuPanel } from './lazyImports';
 import { LazyTab, LazyOverlay } from './components/lazy';
 import { useAuth } from './hooks/useAuth';
@@ -620,6 +621,7 @@ export default function App() {
       {!showBottomNav && !authLoading && (
         <footer className="border-t border-white/10 pt-4 px-6 text-center text-xs text-ink-400 safe-bottom">
           <p>QuickPic • Private live photo sharing, just for the two of you</p>
+          <PrivacyPolicyLink />
         </footer>
       )}
     </div>

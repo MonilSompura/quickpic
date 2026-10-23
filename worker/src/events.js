@@ -37,6 +37,29 @@ const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
  */
 export const REACTION_EMOJIS = Object.freeze(['❤️', '🔥', '😍', '😂', '😮', '👍']);
 
+/** U+FE0F VARIATION SELECTOR-16, the "render as emoji" suffix. */
+const VS16 = /\uFE0F/g;
+
+/** Comparison form of an emoji: VS16 removed, so "❤" and "❤️" are the same reaction. */
+export function normalizeEmoji(value) {
+  return typeof value === 'string' ? value.replace(VS16, '') : '';
+}
+
+/** Normalized form -> the canonical emoji from `REACTION_EMOJIS`, used in the title. */
+const CANONICAL_EMOJI = new Map(REACTION_EMOJIS.map((emoji) => [normalizeEmoji(emoji), emoji]));
+
+/**
+ * The canonical emoji for a stored reaction value, or `null` when it is not one of
+ * `REACTION_EMOJIS`. VS16 is optional on input: keyboards, older builds and other
+ * clients store "❤" (U+2764) and "❤️" (U+2764 U+FE0F) interchangeably.
+ *
+ * @param {unknown} value
+ * @returns {string|null}
+ */
+export function canonicalReactionEmoji(value) {
+  return CANONICAL_EMOJI.get(normalizeEmoji(value)) || null;
+}
+
 const NOTE_KINDS = new Set(['romantic', 'secret', 'locked']);
 
 /** Longest sender name shown, in code points. */
@@ -212,9 +235,10 @@ export function authorizeReaction(snap, circle, reactionDoc, callerUid) {
     // Cleared again, or never landed. Nothing to announce, and not an error.
     return skip('no reaction');
   }
-  if (!REACTION_EMOJIS.includes(emoji)) return deny('Unsupported reaction');
+  const canonical = canonicalReactionEmoji(emoji);
+  if (!canonical) return deny('Unsupported reaction');
 
-  return { status: 'send', recipients: [snap.senderId], emoji };
+  return { status: 'send', recipients: [snap.senderId], emoji: canonical };
 }
 
 /**

@@ -40,6 +40,14 @@ preview_urls = false
 # it sits after every top-level key and before `[vars]`.
 [triggers]
 crons = ["*/15 * * * *"]
+# Workers Logs: keeps the one structured line `src/index.js` writes per request
+# (type, outcome, reason, FCM error codes; short uids, never tokens or emails), so
+# "why didn't a push arrive" can be answered from the dashboard. Every request is
+# sampled; traffic is two people.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
 # Per-uid request budget, checked before any Firestore read (`guard.js`). Keep
 # `limit`/`period` in step with RATE_LIMIT / RATE_LIMIT_PERIOD_MS there; without this
 # binding the Worker falls back to a per-isolate in-memory limiter of the same size.

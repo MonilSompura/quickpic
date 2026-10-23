@@ -39,6 +39,8 @@ npm run dev                 # web app on localhost
   [`FIREBASE_AND_APK_GUIDE.md`](FIREBASE_AND_APK_GUIDE.md).
 - The push relay, including `wrangler secret put SERVICE_ACCOUNT_JSON` and
   `ALLOWED_EMAILS`: see [`worker/README.md`](worker/README.md).
+- What the app collects and how to request deletion: see the
+  [privacy policy](PRIVACY.md).
 
 ## Useful scripts
 
